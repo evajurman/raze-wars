@@ -6,7 +6,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), len = Math.hypot, L = 4,
 export const STAGES = {
   targets:{ name:'TARGET BREAK', hint:'Break all ten', time:[50, 36, 26] },
   race:{ name:'CITY RACE', hint:'Reach the gate. Clocks give you more time', time:[20, 13, 8] },
-  boss:{ name:'MONOLITH', hint:'Break the glowing points', gap:[42, 30, 24] },
+  boss:{ name:'MONOLITH', hint:'Break the glowing points', gap:[42, 30, 27] },
 };
 const SEED = { targets:31, race:5, boss:12 }, ROWS = 50; export const GATE = ROWS * PITCH, GROUND = 2, HIGH = 4; // seconds from a clock on the street, and from one up high
 export const BLOCK = 8; // half the width of the monolith
@@ -20,7 +20,7 @@ class Stage extends Sim {
   hurl(v, ...a) { if (!v.ghost) super.hurl(v, ...a); }
   update(f) { if (!f.ghost) super.update(f); }
   spread() {} superKills() { return false; } dropDamage() { return 0; } crack() { return false; }
-  damage(a, v, d, en, kind, tag) { if (v.ghost) { if (v.inv || this.phase !== 'fight' || !this.cur) return; a.en = Math.min(100, a.en + (en ?? 6)); this.blow(d * (this.st(a)[kind] ?? 1) * F.damage, a); } else if (this.kind === 'boss') super.damage(a, v, d * [.5, .75, .95][this.tier], en, kind, tag); }
+  damage(a, v, d, en, kind, tag) { if (v.ghost) { if (v.inv || this.phase !== 'fight' || !this.cur) return; a.en = Math.min(100, a.en + (en ?? 6)); this.blow(d * (this.st(a)[kind] ?? 1) * F.damage, a); } else if (this.kind === 'boss') super.damage(a, v, d * [.45, .62, .76][this.tier], en, kind, tag); }
   strike(a, v, m, opt = {}) { if (!v.ghost) return super.strike(a, v, m, opt); if (v.inv || this.phase !== 'fight') return null; if (a.state !== 'super') return super.strike(a, v, m, opt); const q = { x:v.x, y:v.y + MID, z:v.z }; this.emit('heavy', { ...q, dx:0, dy:-1, dz:0, pow:3, by:0, on:1 }); this.slam(18, v, 1); this.damage(a, v, 420, 0, 'env'); a.vy = .9; a.ground = false; a.inv = 30; return 'block'; } // a super lands as one enormous hit
   aimAt(list, far = 999) { // stand the ghost on the thing you are nearest to and pointing at; it only moves on when another is clearly better
     const a = this.me, g = this.f[1], s = this.stick(a); let best = null, bs = 1e9; for (const q of list) { const dx = q.x - a.x, dz = q.z - a.z, d = len(dx, q.y - a.y - MID, dz), fl = len(dx, dz) || 1, off = s && fl > 3 ? 1 - (dx * s[0] + dz * s[1]) / fl : .6, w = d + off * 20 - (q === this.cur ? 9 : 0); if (d < far && w < bs) { bs = w; best = q; } }
