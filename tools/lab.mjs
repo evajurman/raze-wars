@@ -11,7 +11,7 @@ export const arena = (a, b, gap, { shift = 0, prep } = {}) => { // two fighters,
 export const fight = (a, b, seed, lv, each) => { const s = new Sim({ seed, chars:[a, b], level:lv, p2:'human' }); let n = 0; while (s.phase !== 'ko' && n++ < 14400) { s.tick(s.phase === 'fight' ? [think(s, s.f[0]), think(s, s.f[1])] : [null, null]); each?.(s, n); } return { s, n, won:s.f[0].hp > s.f[1].hp ? 0 : 1 }; };
 // runs work(job) for every job over all the cores. Call it from a tool's own file with import.meta.url
 export const spread = async (url, jobs, work) => {
-  if (process.send) { process.once('message', list => process.send(list.map(([i, j]) => [i, work(j)]), () => process.disconnect())); return null; // one message, and hang up only once it has gone }
+  if (process.send) { process.once('message', list => process.send(list.map(([i, j]) => [i, work(j)]), () => process.disconnect())); return null; } // one message, and hang up only once it has gone
   const P = Math.max(1, Math.min(os.cpus().length - 1, 12)), out = Array(jobs.length); await Promise.all(Array.from({ length:P }, (_, p) => new Promise((ok, no) => { const c = fork(fileURLToPath(url), process.argv.slice(2)); c.send(jobs.map((j, i) => [i, j]).filter(([i]) => i % P === p)); c.on('message', l => { for (const [i, r] of l) out[i] = r; }); c.on('exit', e => e ? no(new Error('a worker stopped')) : ok()); }))); return out;
 };
 export const table = rows => { const w = rows[0].map((_, i) => Math.max(...rows.map(r => String(r[i] ?? '').length))); for (const r of rows) console.log(r.map((v, i) => i && /^[\d.%-]+$/.test(String(v)) ? String(v).padStart(w[i]) : String(v ?? '').padEnd(w[i])).join('  ')); };
