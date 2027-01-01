@@ -111,6 +111,7 @@ export class Music {
       case 'eject': this.hiss(t, 'bandpass', 900, 1, .5, X); this.osc(t, 'sawtooth', 120, 900, .9, .14, X, 3500); break;
       case 'shatter': for (let i = 0; i < 16; i++) this.bell(t + i * .028 + (i % 3) * .01, 76 + (i * 7) % 24, .5, .09, i % 2 ? X : this.echo); this.hiss(t, 'highpass', 3200, .9, .6, X); this.hiss(t, 'lowpass', 800, .8, .8, X); this.osc(t, 'sine', 110, 24, .9, 1, X); break;
       case 'cave': this.hiss(t, 'lowpass', 420, 1.6, 1, X); this.osc(t, 'sine', 70, 18, 1.4, 1, X); for (let i = 0; i < 9; i++) this.hiss(t + .1 + i * .09, 'bandpass', 500 + (i * 311) % 700, .1, .3, X); break;
+      case 'power': this.osc(t, 'sawtooth', 220, 24, 1.3, .5, X, 1600); this.osc(t, 'sine', 110, 18, 1.5, .8, X); for (const d of [.1, .2, .4]) this.hiss(t + d, 'bandpass', 3200, .05, .4, X); break; // the lights go out
       case 'gone': if (e.deep) { this.osc(t, 'sine', 58, 16, 1.8, 1, X); this.hiss(t, 'lowpass', 240, 1.6, .9, X); } else for (const [i, n] of [[0, 88], [1, 95], [2, 100]]) this.bell(t + i * .06, n, 1.2, .14, this.echo); break;
       case 'final': for (let i = 0; i < 4; i++) this.osc(t + i * .1, 'square', hz(52 + i * 5), hz(52 + i * 5), .1, .1, X, 4000); this.hiss(t, 'highpass', 2500, .5, .2, X); break;
       case 'counter': this.osc(t, 'sine', 500, 2100, .14, .25, X); this.hiss(t, 'highpass', 2200, .12, .3, X); this.queue.push({ c:me, n:4, big:1 }); break;

@@ -8,13 +8,15 @@ export const LEVELS = [
   { name:'NORMAL', guard:.05, wary:.07, counter:.5, react:16, cont:.64, lift:.45, kfin:.3, chase:.3, crack:.5, busy:1, perfect:.2, dodge:.35 },
   { name:'HARD', guard:.4, wary:.12, counter:.97, react:7, cont:.94, lift:.75, kfin:.5, chase:.85, crack:.9, busy:1.35, perfect:.5, dodge:.85 },
 ];
+const mixed = new Map(); // a level between two of the above: 1.5 is halfway from NORMAL to HARD. Arcade mode climbs in small steps
+const skill = l => { l = Math.max(0, Math.min(2, l)); if (LEVELS[l]) return LEVELS[l]; let q = mixed.get(l); if (!q) { const a = LEVELS[Math.floor(l)], b = LEVELS[Math.ceil(l)], u = l % 1; mixed.set(l, q = Object.fromEntries(Object.keys(a).map(k => [k, k === 'name' ? a[k] : a[k] + (b[k] - a[k]) * u]))); } return q; };
 function partner(sim, me) { // practice: stands there, holds a shield when you attack, or throws punches for you to block
   const o = sim.foe(me), d = Math.hypot(o.x - me.x, o.y - me.y, o.z - me.z); if (sim.partner === 'guard') return { b:d < 18 && o.state !== 'charge' || me.state === 'shield' && me.f < 30 ? L : 0 };
   if (sim.partner === 'punch') { const n = sim.t % 150; return me.state === 'atk' ? { b:sim.t % 12 < 6 ? J : 0 } : d > 9 ? { b:0, world:[(o.x - me.x) / d, (o.z - me.z) / d] } : { b:n < 4 ? J : 0 }; } return null;
 }
 const CLOSE = [0, 0, 0, 0, 24, 11, 9, 7, 12, 11, 11, 8]; // how near each melee fighter likes to start a swing
 function wield(sim, me, o, d, to) { // letting go of a held weapon move at a sensible moment
-  const a = me.ai, V = LEVELS[me.lv ?? sim.level ?? 1], out = sim.boxHit; switch (me.state) {
+  const a = me.ai, V = skill(me.lv ?? sim.level ?? 1), out = sim.boxHit; switch (me.state) {
     case 'poise': return { b:a.big ? K : 0, world:to }; case 'spin': return { b:me.f < 26 + (a.hold ?? 20) * 1.6 && d < 20 ? K : 0, world:to };
     case 'sheathe': return { b:me.f < 14 + (a.hold ?? 20) && !(o.state === 'recoil' || o.state === 'stagger') && d > 6 ? K : 0 }; case 'raise': return { b:me.f < 12 || d > 9 && me.f < 70 ? K : 0, world:to }; case 'reapw': { const R = 8 + Math.min(1, me.charge / 40) * 14; return { b:me.f < 8 || d > R - 2 && me.f < 60 ? K : 0, world:to }; } case 'vanish': return { b:me.lock < 1 + (a.hold ?? 20) / 14 ? K : 0 };
     case 'plant': return { b:me.f < 6 + (a.hold ?? 20) * .6 ? K : 0 }; case 'soar': return { b:me.f > 14 && sim.t % 8 < 4 ? K : 0, world:to }; case 'windup': return { b:me.f < 20 + (a.hold ?? 20) * 2 && !(d < 13 && d > 7 && me.f > 22) ? K : 0, world:d > 8 ? to : null }; case 'toss': return { b:0, world:wallward(sim, o) }; default: return { b:0 }; }
@@ -22,7 +24,7 @@ function wield(sim, me, o, d, to) { // letting go of a held weapon move at a sen
 export function think(sim, me) {
   const o = sim.foe(me), a = me.ai, dx = o.x - me.x, dy = o.y - me.y, dz = o.z - me.z, flat = Math.hypot(dx, dz) || 1, d = Math.hypot(flat, dy), to = [dx / flat, dz / flat], r = () => sim.rnd(); let b = 0, dir = null;
   const pulse = (k, n = 12) => sim.t % n < n / 2 ? k : 0;
-  if (sim.p2 === 'dummy') return partner(sim, me); const V = LEVELS[me.lv ?? sim.level ?? 1];
+  if (sim.p2 === 'dummy') return partner(sim, me); const V = skill(me.lv ?? sim.level ?? 1);
   if (me.combo && !a.was) a.wary = Math.min(5, (a.wary ?? 0) + 1); a.was = me.combo; // the more often you open it up the same way, the more it guards
   if (me.state === 'hit' && ['shoot', 'rapid', 'fling', 'free'].includes(o.state) && me.combo < 5 && d > 5) { if (a.hurt !== me.t0) { a.hurt = me.t0; a.cover = r() < V.dodge; } if (a.cover) { a.guard = 16; return { b:L }; } }
   if (me.state === 'hit' || me.state === 'hurled') { if (me.en >= 60 && me.combo > 4 && r() < .025) b = K | L; else if (me.state === 'hurled' && me.f > 30 && r() < .08) b = S; return { b }; }

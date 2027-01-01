@@ -2,19 +2,29 @@
 import * as T from 'three';
 import { GLYPH, wordW, spots, letter, build, off, streaks, hexRing } from './logo.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
-import { POSES } from './figure.js'; import { MID, N } from './sim.js'; import { NAMES, look, figureOf, hex } from './looks.js'; import { pads, input, key as cue, face as btn } from './input.js'; import { ROSTER, RATES } from './roster.js';
-const V = (x, y, z) => new T.Vector3(x, y, z), R = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), DEG = Math.PI / 180, S16 = 6, BEAT = 24;
-const el = document.getElementById('scr'), FONT = '700 176px Bahnschrift,Barlow,"Roboto Condensed","Arial Narrow",sans-serif';
-const wide = (fov, v, base = 1.72) => 2 * Math.atan(Math.tan(fov * DEG / 2) * Math.max(1, base / v.cam.aspect)) / DEG; // narrow windows see the same width, not a cropped one
-const towers = list => new Map(list.map(([x, z, h], i) => ['s' + i, { id:'s' + i, x, z, h, cells:new Uint8Array(N * N * h).fill(1), ver:1 }]));
-const stage = o => ({ stage:1, t:0, stop:0, ev:[], f:[], shots:[], chunks:[], craters:[], fin:null, towers:new Map(), groundH:() => 0, cellAt:() => null, blocked:() => null, phase:'stage', ...o });
-const body = (i, c, alt, o = {}) => ({ i, c, alt, x:0, y:0, z:0, vx:0, vy:0, vz:0, fx:1, fz:0, state:'pose', f:0, ground:true, en:100, ...o });
-class Screen {
+import { POSES } from './figure.js'; import { MID, N } from './sim.js'; import { NAMES, look, figureOf, hex } from './looks.js'; import { pads, input, key as cue, face as btn } from './input.js'; import { ROSTER, RATES } from './roster.js'; import { TIERS, clock } from './run.js';
+export const V = (x, y, z) => new T.Vector3(x, y, z), R = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), DEG = Math.PI / 180, S16 = 6, BEAT = 24;
+export const el = document.getElementById('scr'), FONT = '700 176px Bahnschrift,Barlow,"Roboto Condensed","Arial Narrow",sans-serif';
+export const wide = (fov, v, base = 1.72) => 2 * Math.atan(Math.tan(fov * DEG / 2) * Math.max(1, base / v.cam.aspect)) / DEG; // narrow windows see the same width, not a cropped one
+export const towers = list => new Map(list.map(([x, z, h], i) => ['s' + i, { id:'s' + i, x, z, h, cells:new Uint8Array(N * N * h).fill(1), ver:1 }]));
+export const stage = o => ({ stage:1, t:0, stop:0, ev:[], f:[], shots:[], chunks:[], craters:[], fin:null, towers:new Map(), groundH:() => 0, cellAt:() => null, blocked:() => null, phase:'stage', ...o });
+export const body = (i, c, alt, o = {}) => ({ i, c, alt, x:0, y:0, z:0, vx:0, vy:0, vz:0, fx:1, fz:0, state:'pose', f:0, ground:true, en:100, ...o });
+const FACES = []; // one small portrait per look, taken the first time a screen wants it
+export class Screen {
   constructor(g) { this.g = g; this.v = g.view; }
   show() { el.hidden = false; el.className = this.name; document.body.classList.add('screen'); this.v.event({ k:'reset' }, this.sim); this.v.trails.forEach(t => t.pts = []); }
   hide() { el.hidden = true; document.body.classList.remove('screen'); this.v.fig.forEach(f => { delete f.target; delete f.orient; f.root.scale.setScalar(f.sz); }); }
   pose(f, P, k = .3) { this.v.fig[figureOf(f)].target = () => [typeof P === 'string' ? POSES[f.c][P] : P, k]; }
   emit(k, o) { this.sim.ev.push({ k, ...o }); }
+  get faces() { return FACES; }
+  photo(n) {
+    if (this.faces[n]) return; const v = this.v, g = v.fig[n], r = v.r, all = NAMES.length, c = n % all, f = body(0, c, Math.floor(n / all), { fx:Math.cos(58 * DEG), fz:Math.sin(58 * DEG) }), had = g.target, turn = g.orient, was = structuredClone(g.pose), size = g.root.scale.x, [fov, dx, dy] = ROSTER[c].face, kids = v.sc.children, keep = kids.map(o => o.visible), bg = v.sc.background, cam = this.lens ??= new T.PerspectiveCamera(22, 176 / 114, .1, 100);
+    kids.forEach(o => { if (!o.isLight) o.visible = false; }); r.setRenderTarget(null); delete g.orient; g.target = () => [POSES[c].idle, 1]; g.root.scale.setScalar(g.sz); for (let i = 0; i < 30; i++) g.tick(f, this.sim); g.draw(f, this.sim, false);
+    const h = g.joint('h'), px = r.getPixelRatio(), W = Math.min(704, r.domElement.width), H = Math.min(456, r.domElement.height), q = document.createElement('canvas'); cam.fov = fov; cam.updateProjectionMatrix(); cam.position.set(h.x, h.y, h.z + 9); cam.lookAt(h.x + dx, h.y - dy, h.z); v.sc.background = new T.Color(look(f).dark).multiplyScalar(.75);
+    r.setViewport(0, 0, W / px, H / px); r.render(v.sc, cam); q.width = 352; q.height = 228; q.getContext('2d').drawImage(r.domElement, 0, r.domElement.height - H, W, H, 0, 0, 352, 228); this.faces[n] = q.toDataURL('image/jpeg', .9); r.setViewport(0, 0, r.domElement.width / px, r.domElement.height / px);
+    if (had) g.target = had; else delete g.target; if (turn) g.orient = turn; g.pose = was; g.root.scale.setScalar(size); g.root.visible = false; v.sc.background = bg; kids.forEach((o, i) => { if (i < keep.length) o.visible = keep[i]; }); el.querySelectorAll(`[data-f="${n}"]`).forEach(e => e.style.backgroundImage = `url(${this.faces[n]})`);
+  }
+  tile(c, alt) { const n = c + NAMES.length * alt, k = look({ c, alt }); return `data-f="${n}" style="background-color:${hex(k.dark)};background-image:${this.faces[n] ? `url(${this.faces[n]})` : `linear-gradient(115deg,${hex(k.dark)} 45%,${hex(k.body)})`}"`; }
   tick() { this.sim.t++; this.sim.ev = []; if (this.sim.stop > 0) this.sim.stop--; else { for (const f of this.sim.f) f.f++; this.step(); } }
 }
 // ---- TITLE. Eight tower-letters slam down on the beat, then someone is thrown through the last one, for as long as you watch.
@@ -29,7 +39,7 @@ export class Title extends Screen {
     this.rings = [[6.6, .3, hot, 2.4, .3, 1], [9.5, .26, new T.Color(0xffa63d), 7, .8, 4]].map(([r, th, c, x, y, z]) => { const m = hexRing(r, th, c); m.position.set(this.C.x + x, this.C.y + y, z); m.rotation.y = 1.15; this.root.add(m); return m; });
     const list = []; let s = 21; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = -6; i <= 7; i++) for (let k = 1; k < 5; k++) list.push([i * 24 + 6, -24 - k * 24, 5 + Math.floor(rnd() * 9)]);
     this.sim = stage({ towers:towers(list), fog:.0068, bloom:[.42, .5, .85], at:[16, 2], cam:q => { const t = this.sim.t / 60, a = Math.sin(t * .23) * 1.6, z = this.k < SMASH ? (1 - Math.min(1, this.k / SMASH)) * 5 : 0; q.cp.set(-12 + a, 4.2 + Math.sin(t * .31) * .5, 51 + z); q.ct.set(6, 12.6, 0); q.cf = wide(38, q); q.roll = -.05; const w = q.wire > 0; if (w !== this.inv) { this.inv = w; this.mats.front.color.set(w ? 0x000000 : 0xd5dee4); this.mats.side.color.set(w ? 0 : 0x123a5e); this.mats.side.emissive.set(w ? 0 : 0x081a2c); this.mats.thin.color.set(w ? 0x33383c : 0x8ea6b6); this.mats.mid.color.set(w ? 0xffffff : 0x9fd4f5); } } });
-    this.items = ['FIGHT', 'PRACTICE', 'CONTROLS', 'SETTINGS'];
+    this.items = ['ARCADE', 'FIGHT', 'PRACTICE', 'CONTROLS', 'SETTINGS'];
   }
   enter(from = 'start') { // an opening can hand over with enter('smash'): the letters are already standing and the hit is one beat away
     this.k = from === 'smash' ? SMASH - BEAT : from === 'menu' ? SMASH - BEAT : 0; this.open = from === 'menu'; this.on = 0; this.who = 1; this.sim.t = 0; this.sim.slow = 1; this.sim.f = [body(0, 1, 0, { y:-300 }), body(1, 0, 1, { y:-300 })]; this.root.visible = true; this.hole = -1; this.show(); this.v.wire = 0; this.html(); this.place();
@@ -39,8 +49,8 @@ export class Title extends Screen {
   html() { el.innerHTML = this.open ? `<nav>${this.items.map((t, i) => `<button data-i="${i}" class="${i === this.on ? 'on' : ''}">${t}</button>`).join('')}</nav>` : `<p class="any">PRESS ANY KEY</p>`; el.onclick = e => { const b = e.target.closest('button'); this.g.music.unlock(); if (b) { this.on = +b.dataset.i; this.go(); } else if (!this.open) this.start(); }; el.onpointerover = e => { const b = e.target.closest('button'); if (b && this.on !== +b.dataset.i) { this.on = +b.dataset.i; this.mark(); } }; }
   mark() { el.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === this.on)); }
   start() { this.open = true; if (this.k < SMASH) { this.k = SMASH - 1; this.sim.t += (BEAT - 1 - this.sim.t % BEAT + BEAT) % BEAT; } this.html(); }
-  go() { const n = this.on; if (n < 2) this.g.select(n ? 3 : null); else this.g.panel.show(n === 2 ? 'controls' : 'settings'); }
-  move(d) { this.on = (this.on + d + 4) % 4; this.mark(); this.g.music.blip(); }
+  go() { const g = this.g; [() => g.arcadeSelect(), () => g.select(), () => g.select(3), () => g.panel.show('controls'), () => g.panel.show('settings')][this.on](); }
+  move(d) { this.on = (this.on + d + this.items.length) % this.items.length; this.mark(); this.g.music.blip(); }
   key(c) { if (!this.open) return this.start(); if (['KeyW', 'ArrowUp'].includes(c)) this.move(-1); if (['KeyS', 'ArrowDown'].includes(c)) this.move(1); if (['KeyJ', 'Enter', 'Space', 'NumpadEnter'].includes(c)) this.go(); }
   pad(k) { if (k === 'start') k = 'ok'; if (!this.open) return this.start(); if (k === 'u') this.move(-1); if (k === 'd') this.move(1); if (k === 'ok') this.go(); }
   crack(n) { if (n === this.hole) return; this.hole = n; this.E.forEach((q, i) => q.visible = i === n); }
@@ -68,11 +78,12 @@ export class Victory extends Screen {
   constructor(g) {
     super(g); this.name = 'victory'; const v = this.v, L = w => { const m = new LineMaterial({ color:0xffffff, linewidth:w, fog:false, resolution:v.res }); (v.extra ??= []).push(m); return m; };
     this.mats = { front:new T.MeshBasicMaterial({ ...off, fog:false }), side:new T.MeshLambertMaterial({ ...off, flatShading:true, fog:false }), inner:new T.MeshBasicMaterial({ color:0x7a2b08, ...off, fog:false }), thin:L(1.1), mid:L(1.8), hot:L(2.8) }; this.mats.hot.color.set(0xffa63d).multiplyScalar(1.7);
-    this.root = new T.Group(); this.root.visible = false; v.sc.add(this.root); this.halo = hexRing(11, .26, 0xffa63d); this.root.add(this.halo); this.items = ['REMATCH', 'CHARACTER SELECT', 'TITLE SCREEN'];
+    this.root = new T.Group(); this.root.visible = false; v.sc.add(this.root); this.halo = hexRing(11, .26, 0xffa63d); this.root.add(this.halo); 
     this.sim = stage({ towers:towers([[-46, -40, 9], [-20, -56, 12], [6, -46, 8], [34, -52, 13], [58, -40, 9], [-66, -60, 14]]), fog:.0068, bloom:[.42, .5, .85], at:[10, 4], cam:q => { const t = this.sim.t / 60, z = (1 - Math.min(1, this.k / this.W)) ** 2 * 7; q.cp.set(-13 + Math.sin(t * .23) * 1.8, 4.4 + Math.sin(t * .31) * .4, 45 + z); q.ct.set(2.6, 13.4 - (1.3 - this.sy) * 9, 0); q.cf = wide(41, q); q.roll = -.045; if (q.wire > 0 !== !!this.inv) this.paint(q.wire > 0); } });
   }
   paint(w) { this.inv = w; const c = look(this.win), m = this.mats, C = (x, k = 1) => new T.Color(x).multiplyScalar(k); m.front.color.copy(w ? C(0) : C(c.body)); { const f = m.front.color, l = f.r * .21 + f.g * .72 + f.b * .07; if (l > .54) f.multiplyScalar(.54 / l); } /* pale fighters would glow like lamps */  m.side.color.copy(w ? C(0) : C(c.dark, .75)); m.side.emissive.copy(w ? C(0) : C(c.dark, .3)); m.thin.color.copy(w ? C(0x33383c) : C(c.dark, 1.25)); m.mid.color.copy(w ? C(0xffffff) : C(c.edge)); }
-  enter({ sim, by }) {
+  enter({ sim, by, run }) {
+    this.run = run; this.items = run ? ['PLAY AGAIN', 'TITLE SCREEN'] : ['REMATCH', 'CHARACTER SELECT', 'TITLE SCREEN'];
     this.done = { wins:[...sim.wins], f:sim.f.map(f => ({ c:f.c, alt:f.alt })) }; const a = this.done.f[by], b = this.done.f[1 - by], v = this.v, name = NAMES[a.c], n = name.length, gap = 1.1, W = wordW(name, gap), sx = this.sx = Math.min(1.3, 42.5 / W), sy = this.sy = Math.min(1.3, sx * 1.4); this.by = by; this.k = 0; this.on = 0; this.open = false; this.sim.t = 0; this.sim.stop = 0; this.sim.slow = 1; this.inv = null;
     this.win = body(0, a.c, a.alt, { y:-300, ground:true }); this.lose = body(1, b.c, b.alt, { y:-300, ground:false }); this.sim.f = [this.win, this.lose]; this.paint(false); this.S = Math.ceil((18 + 12 * n) / BEAT) * BEAT; this.W = this.S + BEAT - 9;
     const X = spots(name, gap); const jag = (p, q, k) => Math.sin(p * 12.9 + q * 78.2 + k * 3.7) * .8, tee = name.at(-1) === 'T', hole = HOLE[name.at(-1)] ?? SIDE; this.letters = [...name].map((c, i) => { const m = new T.Group(), x = (X[i] - W / 2) * sx; m.position.x = x; m.scale.set(sx, sy, 1.2); const w0 = build(letter(c, { cell:1, nz:4, dz:1 }), this.mats); m.add(w0); const l = { m, whole:w0, cx:x + GLYPH[c][0] / 2 * sx, x0:x }; if (i === n - 1) { l.broken = build(letter(c, { cell:1, nz:4, dz:1, has:(p, q, k) => Math.hypot((p - hole[0]) * .95, q - hole[1]) + jag(p, q, k) > hole[2] - (3 - k) * .22 }), this.mats); l.broken.visible = false; m.add(l.broken); } this.root.add(m); return l; });
@@ -97,11 +108,11 @@ export class Victory extends Screen {
     if (k === this.W + 12) this.html(); if (k === this.W + 24) { this.open = true; el.querySelector('nav').hidden = false; } this.place();
   }
   html() { const { wins, f } = this.done, g = this.g, two = g.p2 === 'human', tag = two ? ['P1', 'P2'] : ['YOU', 'RIVAL'], pip = (n, r) => [0, 1].map(i => `<s class="${(r ? 1 - i : i) < n ? 'on' : ''}"></s>`).join('');
-    el.innerHTML = `<h2>WINS</h2><div class="score"><span class="tag">${tag[0]}</span>${NAMES[f[0].c]}${pip(wins[0])}<i></i>${pip(wins[1], 1)}${NAMES[f[1].c]}<span class="tag r">${tag[1]}</span></div>` ; const nav = el.appendChild(document.createElement('nav')); nav.hidden = !this.open; nav.innerHTML = this.items.map((t, i) => `<button data-i="${i}" class="${i === this.on ? 'on' : ''}">${t}</button>`).join('');
+    el.innerHTML = `<h2>WINS</h2><div class="score"><span class="tag">${tag[0]}</span>${NAMES[f[0].c]}${pip(wins[0])}<i></i>${pip(wins[1], 1)}${NAMES[f[1].c]}<span class="tag r">${tag[1]}</span></div>`; const r = this.run; if (r) el.querySelector('.score').innerHTML = `<span class="tag">ARCADE CLEARED</span>${TIERS[r.tier].name}<i></i>${clock(r.frames)}<i></i>${r.retries ? r.retries + (r.retries > 1 ? ' continues' : ' continue') : 'No continues'}`; const nav = el.appendChild(document.createElement('nav')); nav.hidden = !this.open; nav.innerHTML = this.items.map((t, i) => `<button data-i="${i}" class="${i === this.on ? 'on' : ''}">${t}</button>`).join('');
     el.onclick = e => { const b = e.target.closest('button'); g.music.unlock(); if (b) { this.on = +b.dataset.i; this.go(); } }; el.onpointerover = e => { const b = e.target.closest('button'); if (b && this.on !== +b.dataset.i) { this.on = +b.dataset.i; this.mark(); } }; }
   mark() { el.querySelectorAll('nav button').forEach((b, i) => b.classList.toggle('on', i === this.on)); }
-  move(d) { if (!this.open) return; this.on = (this.on + d + 3) % 3; this.mark(); this.g.music.blip(); }
-  go() { if (!this.open || this.k < this.W + 40) return; const g = this.g; if (this.on === 0) { g.fresh(); g.paused = false; } else if (this.on === 1) g.select(g.p2 === 'human' ? 4 : g.level); else g.title('menu'); } // the short wait keeps a mashed J from skipping the moment
+  move(d) { if (!this.open) return; this.on = (this.on + d + this.items.length) % this.items.length; this.mark(); this.g.music.blip(); }
+  go() { if (!this.open || this.k < this.W + 40) return; const g = this.g; if (this.run) { if (this.on) g.title('menu'); else g.arcadeSelect(); } else if (this.on === 0) { g.fresh(); g.paused = false; } else if (this.on === 1) g.select(g.p2 === 'human' ? 4 : g.level); else g.title('menu'); } // the short wait keeps a mashed J from skipping the moment
   key(c) { if (['KeyW', 'ArrowUp'].includes(c)) this.move(-1); if (['KeyS', 'ArrowDown'].includes(c)) this.move(1); if (['KeyJ', 'Enter', 'Space', 'Comma', 'NumpadEnter'].includes(c)) this.go(); }
   pad(k) { if (k === 'u') this.move(-1); if (k === 'd') this.move(1); if (k === 'ok' || k === 'start') this.go(); }
 }
@@ -116,7 +127,7 @@ export class Select extends Screen {
   }
   enter(mode) {
     const g = this.g; this.mode = mode ?? (g.p2 === 'human' ? 4 : g.p2 === 'dummy' ? g.level : g.level); this.lock = [false, false]; this.clash = 0; this.sim.calm = 1; this.pick = [...g.chars]; this.alt = [...g.alts]; this.fix(1); this.sim.t = 0; this.sim.stop = 0; this.outs = []; this.sim.craters.forEach(c => c.r = 0);
-    this.side = [0, 1].map(i => ({ cur:null, next:null, at:0 })); this.sim.f = [0, 1].map(i => body(i, this.pick[i], this.alt[i], { y:-300 })); this.faces ??= []; for (const f of this.sim.f) this.photo(figureOf(f)); this.show(); this.plates.forEach(p => p.m.visible = false); this.drop(0, 12); this.drop(1, 36); this.html(); g.music.sides = [...this.pick]; g.music.heat = .4; g.music.lead = .5; g.music.quiet = false;
+    this.side = [0, 1].map(i => ({ cur:null, next:null, at:0 })); this.sim.f = [0, 1].map(i => body(i, this.pick[i], this.alt[i], { y:-300 })); for (const f of this.sim.f) this.photo(figureOf(f)); this.show(); this.plates.forEach(p => p.m.visible = false); this.drop(0, 12); this.drop(1, 36); this.html(); g.music.sides = [...this.pick]; g.music.heat = .4; g.music.lead = .5; g.music.quiet = false;
   }
   hide() { super.hide(); this.plates.forEach(p => p.m.visible = false); }
   get two() { return this.mode === 4; }
@@ -161,14 +172,6 @@ export class Select extends Screen {
   names(q) { const D = 24, h = 2 * D * Math.tan(q.cf * DEG / 2), w = h * q.cam.aspect, u = Math.min(w / 1600, h / 900); this.X = [-6.3, 6.1].map(x => x * clamp(q.cam.aspect / 1.78, .92, 1.2)); this.plates.forEach((p, i) => { p.pop *= .8; const s = 1 + p.pop * .25, W = 1024 * u * s, H = 256 * u * s; p.m.scale.set(W, H, 1); p.m.position.set((i ? 1 : -1) * (w / 2 - 36 * u - W / 2), h / 2 - 72 * u - 128 * u, -D).applyQuaternion(this.at(q)).add(q.cp); p.m.quaternion.copy(this.rot); if (this.clash > 2) p.m.visible = false; }); }
   // the roster photos. 24 looks are too many to build at once, so the two on stage are taken first and the rest follow a few per frame; until then a tile shows its fighter's colour
   develop() { if (this.shot) return; const t0 = performance.now(), all = NAMES.length * 2; let n = 0; while (n < all && this.faces[n]) n++; if (n === all) return void (this.shot = true); do this.photo(n++); while (n < all && performance.now() - t0 < 5); }
-  photo(n) {
-    if (this.faces[n]) return; const v = this.v, g = v.fig[n], r = v.r, all = NAMES.length, c = n % all, f = body(0, c, n >= all ? 1 : 0, { fx:Math.cos(58 * DEG), fz:Math.sin(58 * DEG) }), had = g.target, turn = g.orient, was = structuredClone(g.pose), size = g.root.scale.x, [fov, dx, dy] = ROSTER[c].face, kids = v.sc.children, keep = kids.map(o => o.visible), bg = v.sc.background, cam = this.lens ??= new T.PerspectiveCamera(22, 176 / 114, .1, 100);
-    kids.forEach(o => { if (!o.isLight) o.visible = false; }); r.setRenderTarget(null); delete g.orient; g.target = () => [POSES[c].idle, 1]; g.root.scale.setScalar(g.sz); for (let i = 0; i < 30; i++) g.tick(f, this.sim); g.draw(f, this.sim, false);
-    const h = g.joint('h'), px = r.getPixelRatio(), W = Math.min(704, r.domElement.width), H = Math.min(456, r.domElement.height), q = document.createElement('canvas'); cam.fov = fov; cam.updateProjectionMatrix(); cam.position.set(h.x, h.y, h.z + 9); cam.lookAt(h.x + dx, h.y - dy, h.z); v.sc.background = new T.Color(look(f).dark).multiplyScalar(.75);
-    r.setViewport(0, 0, W / px, H / px); r.render(v.sc, cam); q.width = 352; q.height = 228; q.getContext('2d').drawImage(r.domElement, 0, r.domElement.height - H, W, H, 0, 0, 352, 228); this.faces[n] = q.toDataURL('image/jpeg', .9); r.setViewport(0, 0, r.domElement.width / px, r.domElement.height / px);
-    if (had) g.target = had; else delete g.target; if (turn) g.orient = turn; g.pose = was; g.root.scale.setScalar(size); g.root.visible = false; v.sc.background = bg; kids.forEach((o, i) => { if (i < keep.length) o.visible = keep[i]; }); el.querySelectorAll(`[data-f="${n}"]`).forEach(e => e.style.backgroundImage = `url(${this.faces[n]})`);
-  }
-  tile(c, alt) { const n = c + NAMES.length * alt, k = look({ c, alt }); return `data-f="${n}" style="background-color:${hex(k.dark)};background-image:${this.faces[n] ? `url(${this.faces[n]})` : `linear-gradient(115deg,${hex(k.dark)} 45%,${hex(k.body)})`}"`; }
   html() {
     const { pick, alt, lock, two, mode } = this, tag = two ? ['P1', 'P2'] : ['YOU', mode === 3 ? 'PARTNER' : 'RIVAL'], a = this.active(), col = i => hex(look({ c:pick[i], alt:alt[i] }).glow), both = lock[0] && lock[1], dev = i => two && i ? (pads() ? 'pad' : 'keys2') : two && pads() < 2 ? 'keys' : input.device, K = (k, i = 0) => dev(i) === 'keys2' ? `<kbd>${{ OK:',', K:'.', COLOUR:'.', A:'←', D:'→', W:'↑', S:'↓', BACK:'/' }[k] ?? k}</kbd>` : cue(k, dev(i)), bar = (v, i) => `<i style="--c:${col(i)}" class="${i ? '' : 'l'}">${(i ? [1, 2, 3, 4, 5] : [5, 4, 3, 2, 1]).map(n => `<u class="${n <= v ? 'on' : ''}"></u>`).join('')}</i>`, turnOf = i => !lock[i] && (two || a === i), cap = (t, i) => t.replace(/((?:hold|tap) )?\bK\b/gi, (m, h) => `<span class="nb">${h ?? ''}${K('K', i)}</span>`), flip = (k, n) => dev(0) === 'pad' || two && pads() ? `<kbd>${btn(n)}</kbd>` : `<kbd>${k}</kbd>`, four = i => ['W', 'A', 'S', 'D'].map(k => K(k, i)).join('');
     el.innerHTML = [0, 1].map(i => `<span class="tag s${i} ${turnOf(i) ? 'now' : ''}">${tag[i]}${lock[i] ? ' READY' : ''}</span><div class="mv m${i}">${ROSTER[pick[i]].moves.map(([h, t]) => `<span>${cap(h, i)}</span><span>${cap(t, i)}</span>`).join('')}</div>`).join('')

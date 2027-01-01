@@ -27,6 +27,9 @@ STATS.push(
   { run:.82, dash:.88, jump:.92, punch:1.1, shot:1.14, light:.8, rec:1.12, dashes:2, regen:1, stag:44 },      // WRECK   ball and chain: owns the space around him
   { run:.96, dash:.98, jump:1.02, punch:.92, shot:.95, light:1, rec:1, dashes:2, regen:1, stag:32 },          // DIRGE   scythe: drags you in, hits behind shields
   { run:.84, dash:.9, jump:.94, punch:1.17, shot:1.06, light:.82, rec:1.12, dashes:2, regen:1, stag:44 });  // SLAB    fists, and pieces of the city
+// Your own shadow, at the end of arcade mode: the same fighter, a little faster and stronger
+export const SHADOW = { run:1.12, dash:1.08, jump:1.04, punch:1.15, shot:1.15, rec:.9, regen:1.2 };
+export const DARK = STATS.map(s => Object.fromEntries(Object.entries(s).map(([k, v]) => [k, v * (SHADOW[k] ?? 1)])));
 export const HELD = {
   0:{ kind:'blast', full:48, speed:1.75, dmg:[22, 64], size:[.9, 2.5], hurl:[0, 2.3], cost:[4, 16], fin:{ size:3.3, dmg:62, hurl:2.7 } },
   1:{ kind:'missiles', full:48, per:6, max:8, speed:1.2, dmg:13, turn:.13, cost:2.5, fin:{ count:12, dmg:9, hurl:2.7 } },

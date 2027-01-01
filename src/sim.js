@@ -1,5 +1,5 @@
 // The whole fight, with no rendering and no Math.random: same seed + same inputs = same fight. That is what makes replays work.
-import { SUPER, FEEL as F, MOVES, HELD, STATS, S16 } from './tune.js';
+import { SUPER, FEEL as F, MOVES, HELD, STATS, DARK, S16 } from './tune.js';
 import { think } from './cpu.js'; import { WEAPON, WIELD, Weapons, melee } from './weapons.js'; import { SHOWS } from './shows.js';
 export const C = 2.5, PITCH = 24, N = 4, RADIUS = 80, MID = 2.9; // cell size, tower spacing, cells per side, barrier, foot to centre
 export const J = 1, K = 2, L = 4, S = 8;
@@ -7,7 +7,7 @@ const TAG = { launch:'LAUNCH', counter:'COUNTER', smash:'SMASH', redirect:'CHASE
 const STRING = { l1:1, l2:1, l3:1, launch:1, counter:1, k1:1, k2:1, b1:1, kh:1 }; // presses made during these queue up in order, so a string works at any tapping speed
 const len = Math.hypot, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export class Sim {
-  constructor({ seed = 1, p2 = 'cpu', chars = [0, 1], alts = [0, chars[0] === chars[1] ? 1 : 0], train = false, level = 1, partner = 'stand' } = {}) { this.train = train; this.alts = alts; this.level = level; this.partner = partner; this.seed = seed; this.chars = chars; this.p2 = p2; this.t = 0; this.wins = [0, 0]; this.round = 0; this.rs = seed * 2654435761 >>> 0 || 1; this.nextRound(); }
+  constructor({ seed = 1, p2 = 'cpu', chars = [0, 1], alts = [0, chars[0] === chars[1] ? 1 : 0], train = false, level = 1, partner = 'stand', shadow = false } = {}) { this.shadow = shadow; this.train = train; this.alts = alts; this.level = level; this.partner = partner; this.seed = seed; this.chars = chars; this.p2 = p2; this.t = 0; this.wins = [0, 0]; this.round = 0; this.rs = seed * 2654435761 >>> 0 || 1; this.nextRound(); }
   rnd() { let t = this.rs += 0x6D2B79F5; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }
   nextRound() {
     this.round++; this.ev = [{ k:'reset' }]; this.stop = 0; this.yaw = Math.PI / 2; this.cine = false; this.cineT = 0; this.shots = []; this.cuts = []; this.echoes = []; this.fans = []; this.fin = null; this.out = null; this.chunks = []; this.craters = []; this.phase = 'intro'; this.pt = 0; this.timing = [];
@@ -17,7 +17,7 @@ export class Sim {
   }
   fighter(i) { return { i, c:this.chars[i], alt:this.alts[i], lock:0, look:null, armor:0, ball:null, slab:0, vary:[], ctr:0, stored:0, q:[], str:null, x:i ? 12 : -12, y:0, z:0, vx:0, vy:0, vz:0, fx:i ? -1 : 1, fz:0, state:'free', f:0, ground:true, hp:1000, en:100, sync:0, jumps:1, dashes:2, inv:0, combo:0, comboDmg:0, chases:0, launched:false, mid:null, m:null, done:0, stun:0, hitT:[], charge:0, aim:null, held:0, buf:{}, tap:{}, air:0, guardT:-99, fresh:true, t0:0, smashing:false, quake:false, through:[], raw:[0, 0], basis:null, ai:{ t:0 } }; }
   foe(f) { return this.f[1 - f.i]; }
-  st(f) { return STATS[f.c]; }
+  st(f) { return this.shadow && f.i ? DARK[f.c] : STATS[f.c]; }
   emit(k, o) { this.ev.push({ k, ...o }); }
   // ---- city
   towerAt(x, z) { return this.towers.get(Math.floor(x / PITCH) + ',' + Math.floor(z / PITCH)); }

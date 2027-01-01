@@ -3,7 +3,7 @@ import * as T from 'three';
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
-import { FIGHTER, ALT } from './looks.js';
+import { LOOKS } from './looks.js';
 import { melee } from './cast-a.js'; import { MELEE as CAST_B } from './cast-b.js';
 // ---- poses. Everything is [forward, up, right] measured from the hips; the floor is at y = -1.32.
 // p hips, c chest, h head, e/h elbow and fist, k/f knee and ankle (elbows and knees only say which way the joint bends).
@@ -156,7 +156,7 @@ const SNAP = { shield:.55, hook:.7, reel:.55, swing:.5, reeled:.6, swung:.45 }, 
 const JOINTS = ['p','c','h','sR','sL','eR','eL','hR','hL','qR','qL','kR','kL','fR','fL'];
 export class Figure {
   constructor(scene, i, res, alt = 0) {
-    this.i = i; this.col = (alt ? ALT : FIGHTER)[i]; this.root = new T.Group(); this.air = structuredClone(POSES[i].idle); scene.add(this.root); this.P = POSES[i]; this.pose = structuredClone(this.P.idle); this.live = structuredClone(this.P.idle); this.flow = V(); this.q = new T.Quaternion(); this.lastT = -1;
+    this.i = i; this.col = LOOKS[alt][i]; this.root = new T.Group(); this.air = structuredClone(POSES[i].idle); scene.add(this.root); this.P = POSES[i]; this.pose = structuredClone(this.P.idle); this.live = structuredClone(this.P.idle); this.flow = V(); this.q = new T.Quaternion(); this.lastT = -1;
     // one material: vertex colours carry body / dark, and the glow is tinted by them too
     this.body = new T.MeshLambertMaterial({ vertexColors:true, emissive:0xffffff, emissiveIntensity:.07, flatShading:true, side:2, polygonOffset:true, polygonOffsetFactor:1, polygonOffsetUnits:1, fog:false });
     this.body.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= mix(vColor.rgb, vec3(1.), clamp(emissive.r - 1., 0., 1.));'); };
