@@ -15,4 +15,5 @@ const dim = (c, k) => (((c >> 16) * k | 0) << 16) + (((c >> 8 & 255) * k | 0) <<
 export const LOOKS = [FIGHTER, ALT, dark(FIGHTER), dark(ALT)];
 export const ROSTER = 12, look = f => LOOKS[f?.alt ?? 0][f?.c ?? 0], figureOf = f => f.c + f.alt * ROSTER, hex = n => '#' + n.toString(16).padStart(6, '0');
 // In the code fighters are 0 to 11 (comments call the first four gold, red, purple, green). What players see is only this line.
+export const nameOf = f => (f.alt > 1 ? 'DARK ' : '') + NAMES[f.c]; // the shadow at the end of an arcade run is DARK somebody
 export const NAMES = ['FLARE', 'RIOT', 'SNARE', 'STROBE', 'TEMPO', 'SEVER', 'TIMBER', 'ECHO', 'VAULT', 'WRECK', 'DIRGE', 'SLAB'];
