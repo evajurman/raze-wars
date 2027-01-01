@@ -59,9 +59,9 @@ When a fighter low on health is hit, the hit freezes for longer, the camera lean
 
 Pick a fighter and a difficulty, then beat six random rivals who get harder as you go. There is a bonus stage after every second fight:
 
-- **City race:** reach the gate before time runs out. Broken walls block the streets, so you have to jump, and buildings come down across them. Most clocks are on top of the walls and up on the roofs. No fighting.
+- **City race:** reach the gate before time runs out. Broken walls block the streets, so you have to jump, and missiles fly in from the left and right to knock buildings down across them. Most clocks are on top of the walls and up on the roofs. No fighting.
 - **Target break:** ten targets around the arena, in the same places every time.
-- **The monolith:** taller than the dome, and shielded. Break the crystals around it (a line joins each one to the shield), then smash its bottom floor apart before the shield comes back. Everything above crashes down a floor. After the second floor it drops right through the street, and the crystal on top is in reach.
+- **The monolith:** taller than the dome, and shielded. Break the crystals around it (a line joins each one to the shield), then smash its bottom floor apart before the shield comes back. Everything above crashes down a floor. After the second floor it drops right through the street, and the crystal on top is in reach. It cannot fight back, but turrets around the edge fire in at you. Each one draws a red line to you first. When the line flashes it has stopped following you, so move or shield.
 
 On Normal and Hard the last match is against a dark version of yourself, a little faster and stronger. If you lose, or run out of time, you can continue from the same place.
 

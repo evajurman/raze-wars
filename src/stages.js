@@ -5,8 +5,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), len = Math.hypot, L = 4,
 // name, what to do, and seconds on the clock for each difficulty (the monolith has no clock, it fights back)
 export const STAGES = {
   targets:{ name:'TARGET BREAK', hint:'Break all ten', time:[50, 36, 26] },
-  race:{ name:'CITY RACE', hint:'Jump the barricades. Clocks give you more time', time:[20, 12, 8] },
-  boss:{ name:'MONOLITH', hint:'Break the crystals, then the tower', gap:[42, 30, 27], open:[14, 11, 9] },
+  race:{ name:'CITY RACE', hint:'Jump the barricades. Clocks give you more time', time:[20, 11, 6] },
+  boss:{ name:'MONOLITH', hint:'Break the crystals, then the tower', gap:[42, 30, 27], open:[14, 11, 9], rest:[70, 40, 26], warn:[66, 54, 46] },
 };
 const SEED = { targets:31, race:5, boss:12 }, ROWS = 50; export const GATE = ROWS * PITCH, GROUND = 1, HOP = 2, HIGH = 4; // seconds from a clock on the street, on a barricade, and up on a roof
 class Stage extends Sim {
@@ -48,20 +48,21 @@ class Targets extends Stage {
 // ---- THE MONOLITH: taller than the dome. Crystals standing around it feed its shield. Break them all and the bottom floor can be smashed like any building, for a while; smash enough of it and everything above comes down a floor
 export const BLOCK = 7.5, FLOOR = 15, M = 6, LAY = 6; // half its width, the height of a floor, and the floor in cells
 const TALL = 120, LOW = 14, CORE = 380, WAVES = [{ hp:85, floor:430, at:[[24, 0, 4], [-24, 24, 4], [0, -24, 4]] }, { hp:95, floor:540, at:[[24, 24, 4], [-24, 24, 11], [-24, -24, 4], [24, -24, 11]] }], FACES = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+const RING = [[48, 0], [48, 48], [0, 48], [-48, 48], [-48, 0], [-48, -48], [0, -48], [48, -48]], LOCK = 16; // the last stage's turrets, over the crossroads. The aim line stops following you this many frames before the shot
 class Boss extends Stage {
   setup() {
     for (const [id, t] of this.towers) if (len(t.x, t.z) < 30) this.towers.delete(id); Object.assign(this.me, { x:0, z:46, y:0 }); this.yaw = Math.PI / 2; this.mono = { id:'mono', x:0, z:0, h:1, cells:new Uint8Array(1), ver:1, weak:-1, grace:1e9 };
-    this.top = TALL; this.base = FLOOR; this.floor = null; this.wave = -1; this.guns = []; this.beam = null; this.total = WAVES.reduce((s, w) => s + w.hp * w.at.length + w.floor, 0) + CORE; this.health = this.total; this.next();
+    this.top = TALL; this.base = FLOOR; this.floor = null; this.wave = -1; this.guns = []; this.turrets = []; this.aims = []; this.beam = null; this.total = WAVES.reduce((s, w) => s + w.hp * w.at.length + w.floor, 0) + CORE; this.health = this.total; this.next();
   }
   next() { // the next floor: new crystals, new guns, and the shield is back
-    this.wave++; const w = WAVES[this.wave]; if (!w) { this.mode = 'core'; this.floor = null; this.things = [{ id:99, core:1, hp:CORE, max:CORE, x:0, z:0, y:0 }]; this.emit('core', { x:0, y:this.top + 3, z:0 }); return; }
+    this.wave++; const w = WAVES[this.wave]; if (!w) { this.mode = 'core'; this.floor = null; this.things = [{ id:99, core:1, hp:CORE, max:CORE, x:0, z:0, y:0 }]; this.turrets = RING.map(([x, z], id) => ({ id, x, z, y:2, k:0 })); this.aims = []; this.rest = 50; this.emit('core', { x:0, y:this.top + 3, z:0 }); return; }
     this.floor = { cells:new Uint8Array(M * M * LAY).fill(1), ver:this.wave * 1000 + 1, hp:w.floor, max:w.floor, left:M * M * LAY }; this.raise(w.at.map((_, i) => i), 1);
     this.guns = []; for (const [nx, nz] of FACES) for (const [y, o] of this.wave ? [[19, 3.5], [26, -3.5]] : [[20, 0]]) this.guns.push({ nx, nz, y0:y, x:nx * BLOCK + (nx ? 0 : o), z:nz * BLOCK + (nz ? 0 : o), k:0, out:1, wave:this.wave });
   }
   raise(list, k) { const w = WAVES[this.wave]; this.mode = 'shield'; this.left = 0; this.things = list.map(i => { const [x, z, y] = w.at[i]; return { id:this.wave * 10 + i, i, x, y, z, hp:w.hp * k, max:w.hp * k, crystal:1 }; }); }
   blow(d) {
     const q = this.cur, b = this.me, was = q.hp; d = Math.min(d, q.hp); q.hp -= d; b.sync = Math.min(100, b.sync + d * .16); if (!q.extra) this.health -= d; if (d >= 5) this.emit('dmg', { by:0, on:1, d, x:q.x, y:q.y, z:q.z }); q.hot = 1; if (q.floor) { this.floor.hp = q.hp; this.bite(q, d); } if (q.hp > .5) return; if (!q.extra) this.health -= q.hp;
-    if (q.core) { this.things = []; this.cur = null; this.emit('monoend', { x:0, y:this.top, z:0, by:0 }); this.guns = []; this.shots = []; b.inv = 400; this.freeze(30); this.finish(true); return; }
+    if (q.core) { this.things = []; this.cur = null; this.emit('monoend', { x:0, y:this.top, z:0, by:0 }); this.guns = []; this.aims = []; this.shots = []; b.inv = 400; this.freeze(30); this.finish(true); return; }
     if (q.floor) return this.collapse(); this.things = this.things.filter(e => e !== q); this.cur = null; this.f[1].inv = 99; this.emit('pointdown', { x:q.x, y:q.y, z:q.z, n:3 - this.things.length, by:0 }); this.freeze(12);
     if (!this.things.length) { this.mode = 'open'; this.left = STAGES.boss.open[this.tier] * 60; this.beam = null; this.things = [{ id:50 + this.wave, floor:1, hp:this.floor.hp, max:this.floor.max, x:0, y:0, z:0 }]; this.emit('shieldoff', { x:0, y:FLOOR / 2, z:0 }); }
   }
@@ -100,10 +101,19 @@ class Boss extends Stage {
     for (const q of this.things) { if (q.core) q.y = this.top + 3.4; if (q.floor) this.aimFloor(q); if (q.hot) q.hot = Math.max(0, q.hot - .08); } for (const g of this.guns) { g.k += ((g.out ? 1 : 0) - g.k) * .08; g.y = g.y0 - (this.floor ? 0 : FLOOR - this.base); if (g.hot) g.hot = Math.max(0, g.hot - .06); } this.guns = this.guns.filter(g => g.out || g.k > .03);
     this.aimAt(this.things); this.f[1].hp = Math.max(0, this.health / this.total * 1000); if (!live) return;
     if (this.mode === 'open' && --this.left <= 0) { const n = WAVES[this.wave].at.length, k = this.t % n; this.raise([k, (k + (n > 3 ? 2 : 1)) % n], .6); for (const q of this.things) q.extra = 1; this.cur = null; this.push(); this.emit('shieldon', { x:0, y:FLOOR / 2, z:0 }); } // too slow: two of the crystals grow back, a little weaker. The damage you did stays done
-    this.shoot(a); this.sweep2(a);
+    this.shoot(a); this.sweep2(a); this.snipe(a);
+  }
+  toCore() { this.wave = WAVES.length - 1; this.base = 0; this.top = LOW; this.floor = null; this.guns = []; this.shots = []; this.beam = null; this.health = CORE; this.next(); } // straight to the last stage, for the debugger and the checks
+  snipe(a) { // the last stage: the crystal itself is helpless, and turrets round the edge fire in at you. Each draws a line to you first, and the line stops moving just before the shot, so keep moving or block it
+    if (this.mode !== 'core') return; const S = STAGES.boss, W = S.warn[this.tier]; for (const g of this.turrets) { g.k += (1 - g.k) * .05; g.y = 2 + g.k * 20; if (g.hot) g.hot = Math.max(0, g.hot - .05); }
+    this.aims = this.aims.filter(q => { const g = q.g; q.t++; if (q.t <= W - LOCK) { q.x = a.x; q.y = a.y + MID; q.z = a.z; if (q.t === W - LOCK) this.emit('aimlock', { x:g.x, y:g.y, z:g.z }); } if (q.t < W) return true;
+      const dx = q.x - g.x, dy = q.y - g.y, dz = q.z - g.z, m = len(dx, dy, dz) || 1, v = 1.9 + this.tier * .2, u = 3.4 / m; g.hot = 1; this.shots.push({ id:this.t * 16 + g.id, by:1, x:g.x + dx * u, y:g.y + dy * u, z:g.z + dz * u, vx:dx / m * v, vy:dy / m * v, vz:dz / m * v, life:90, turn:0, kind:'blast', r:.9, dmg:110, hurl:0 }); this.emit('gun', { x:g.x + dx * u, y:g.y + dy * u, z:g.z + dz * u, dx:dx / m, dy:dy / m, dz:dz / m }); return false; });
+    if (this.aims.length || this.shots.some(s => s.by) || a.inv || ['down', 'hurled', 'super'].includes(a.state) || --this.rest > 0) return; // one volley at a time, and never at somebody who is getting up
+    const c = Math.cos(this.yaw), s = Math.sin(this.yaw), l = this.turrets.filter(g => { const dx = g.x - a.x, dz = g.z - a.z, u = (dx * c + dz * s) / (len(dx, dz) || 1); return g !== this.last && u < .35 && u > -.95 && !this.blocked(g.x, g.y, g.z, a.x, a.y + MID, a.z); }); if (!l.length) return; // never from behind the camera, never hidden behind the crystal, never through a wall
+    const n = (this.tier ? 2 : 1) + (this.health < CORE / 2 ? 1 : 0); for (let i = 0; i < n && l.length; i++) { const g = l.splice(Math.floor(hash(this.t, i, 8) * l.length), 1)[0]; this.last = g; this.aims.push({ g, t:-i * 14, x:a.x, y:a.y + MID, z:a.z }); this.emit('aim', { x:g.x, y:g.y, z:g.z }); } this.rest = S.rest[this.tier];
   }
   shoot(a) {
-    const end = this.mode === 'core', gap = STAGES.boss.gap[this.tier] * (end ? 1.6 : this.mode === 'open' ? 2.4 : 1) | 0; if (this.mode === 'fall' || this.t % 6 !== 0 || Math.floor(this.t / gap) === this.fired) return; this.fired = Math.floor(this.t / gap); const q = end && this.things[0], m0 = len(a.x, a.z) || 1, l = q ? [{ x:q.x, y:q.y, z:q.z, nx:a.x / m0, nz:a.z / m0 }] : this.guns.filter(g => g.k > .8 && a.x * g.nx + a.z * g.nz > BLOCK - 1); if (!l.length) return; // at the end the crystal fires for itself
+    const gap = STAGES.boss.gap[this.tier] * (this.mode === 'open' ? 2.4 : 1) | 0; if (this.mode === 'fall' || this.mode === 'core' || this.t % 6 !== 0 || Math.floor(this.t / gap) === this.fired) return; this.fired = Math.floor(this.t / gap); const l = this.guns.filter(g => g.k > .8 && a.x * g.nx + a.z * g.nz > BLOCK - 1); if (!l.length) return;
     const g = l[this.fired % l.length], x = g.x + g.nx * 3.4, z = g.z + g.nz * 3.4, dx = a.x + a.vx * 8 - x, dy = a.y + MID - g.y, dz = a.z + a.vz * 8 - z, m = len(dx, dy, dz) || 1, v = .95 + this.tier * .12; g.hot = 1; this.shots.push({ id:this.t * 2 + 1, by:1, x, y:g.y, z, vx:dx / m * v, vy:dy / m * v, vz:dz / m * v, life:110, turn:.012 }); this.emit('gun', { x, y:g.y, z, dx:dx / m, dy:dy / m, dz:dz / m });
   }
   sweep2(a) { // while its shield is up, the second floor also swings a beam round at knee height. Jump it, shield it or dash out of range
@@ -117,11 +127,12 @@ class Boss extends Stage {
     const up = this.mode === 'core' ? 7 : this.mode === 'open' ? 4 : 8, r = len(a.x, a.z), k = this.mode === 'open' ? .7 : .45; return { p:V(a.x + c * 23, a.y + 11, a.z + s * 23), t:V(a.x * k, a.y * .6 + up, a.z * k), fov:60 + clamp(20 - r, 0, 12), k:.14 };
   }
 }
-// ---- THE RACE: one long street. Buildings come down across it, and clocks are worth going out of your way for
+// ---- THE RACE: one long street. Missiles come in from both sides and bring the buildings down across it, and clocks are worth going out of your way for
+const FLIGHT = 42; // frames a missile takes to reach its building
 class Race extends Stage {
   freeze(n) { if (n >= 12) super.freeze(6); } // no stutter while buildings fall all around you: only your own crash is felt
   get R() { return 1e6; } get far() { return 1; }
-  setup() { this.towers.clear(); Object.assign(this.me, { x:0, z:0, y:0, fx:1, fz:0 }); this.yaw = Math.PI; this.row = -3; this.got = 0; this.fall = new Map(); while (this.row < 9) this.build(this.row++); this.things = this.clocks(); this.total = this.things.length; this.play(); }
+  setup() { this.towers.clear(); Object.assign(this.me, { x:0, z:0, y:0, fx:1, fz:0 }); this.yaw = Math.PI; this.row = -3; this.got = 0; this.fall = new Map(); this.rockets = []; while (this.row < 9) this.build(this.row++); this.things = this.clocks(); this.total = this.things.length; this.play(); }
   tall(i, k) { if (k === -3 || k === 2) return 9 + Math.floor(hash(i, k) * 7); if (i < 1 || i >= ROWS - 1 || hash(i, k, 1) < .14) return 0; return 2 + Math.floor(hash(i, k) * 7); }
   solid(i, k) { return k === -3 || k === 2 || hash(i, k, 2) > .5 || this.tall(i, k) < 4; } // the other half come down
   build(i) { for (let k = -3; k < 3; k++) { const h = this.tall(i, k); if (!h) continue; const id = i + ',' + k; this.towers.set(id, { id, x:(i + .5) * PITCH, z:(k + .5) * PITCH, h, cells:new Uint8Array(N * N * h).fill(1), ver:1, weak:-1, grace:0 }); if (!this.solid(i, k)) this.fall.set(id, 34 + hash(i, k, 3) * 34); } for (let m = -2; m < 3; m++) { const h = this.heap(i, m); if (h) this.towers.set('b' + i + ',' + m, { id:'b' + i + ',' + m, x:(i + .5) * PITCH, z:m * PITCH, h, cells:new Uint8Array(N * N * h).fill(1), ver:1, weak:-1, grace:0 }); } }
@@ -135,8 +146,13 @@ class Race extends Stage {
   play() {
     const a = this.me, g = this.f[1]; g.x = a.x + 400; g.y = a.y; g.z = a.z; g.inv = 99; g.hp = 1000; a.hp = 1000; a.en = Math.max(a.en, 40); a.z = clamp(a.z, -48, 48); if (a.x < -20) a.x = -20;
     while (this.row * PITCH < a.x + 230 && this.row < ROWS + 9) this.build(this.row++); for (const [id, t] of this.towers) if (t.x < a.x - 90) { this.towers.delete(id); this.fall.delete(id); } if (this.craters.length > 10) this.craters.shift();
-    if (this.phase !== 'fight') return; for (const [id, at] of this.fall) { const t = this.towers.get(id); if (!t || t.x - a.x > at) continue; this.fall.delete(id); if (t.x < a.x + 6) continue; const k = Math.floor(t.z / PITCH), r = hash(t.x, t.z, 4), side = k === -2 ? 1 : k === 1 ? -1 : r < .5 ? 1 : -1; t.weak = 1 + (r > .7 ? 1 : 0); this.topple(t, r > .8 ? -1 : 0, r > .8 ? 0 : side, 6); } // across a street, or back at you
+    this.rocketTick(); if (this.phase !== 'fight') return; for (const [id, at] of this.fall) { const t = this.towers.get(id); if (!t || t.x - a.x - Math.max(0, a.vx) * FLIGHT > at) continue; this.fall.delete(id); if (t.x < a.x + 6) continue; const k = Math.floor(t.z / PITCH), r = hash(t.x, t.z, 4), side = k === -2 ? 1 : k === 1 ? -1 : r < .5 ? 1 : -1; this.launch(t, side, 1 + (r > .7 ? 1 : 0)); } // fired early enough to land when you are as close as it wants
     for (const q of this.things) if (len(q.x - a.x, (q.y - a.y - MID) * .8, q.z - a.z) < 4.6) { this.clock += q.s * 60; this.got++; q.gone = 1; this.emit('clock', { x:q.x, y:q.y, z:q.z, s:q.s, n:this.got, by:0 }); } this.things = this.things.filter(q => !q.gone); if (a.x >= GATE) this.finish(true);
+  }
+  launch(t, side, weak) { const x = t.x - PITCH / 2, y = (weak + .5) * C, z = t.z - side * 5; this.rockets.push({ id:t.id, side, weak, n:0, a:[x, 46, t.z - side * 72], b:[x, 30, z - side * 3], c:[t.x, y, z], x, y:46, z:t.z - side * 72, vx:0, vy:0, vz:side }); this.emit('rocket', { x, y:46, z:t.z - side * 72, side }); } // side: which way it flies, and which way the building falls. It comes in over the rooftops, above the cross street, and dives into the wall at the end
+  rocketTick() {
+    this.rockets = this.rockets.filter(q => { const u = 1 - Math.sqrt(Math.max(0, 1 - ++q.n / FLIGHT)), at = i => q.a[i] * (1 - u) * (1 - u) + 2 * q.b[i] * u * (1 - u) + q.c[i] * u * u, p = [at(0), at(1), at(2)]; q.vx = p[0] - q.x; q.vy = p[1] - q.y; q.vz = p[2] - q.z; [q.x, q.y, q.z] = p; if (q.n < FLIGHT) return true;
+      this.emit('rockethit', { x:q.x, y:q.y, z:q.z, side:q.side }); const t = this.towers.get(q.id); if (t && t.cells.slice((q.weak + 1) * N * N).some(Boolean)) { t.weak = q.weak; this.topple(t, 0, q.side, 3); } return false; });
   }
   blow() {} camera() {}
   frame(V) { const a = this.me; return { p:V(a.x - 25, Math.max(a.y * .85 + 14, 12), a.z * .92), t:V(a.x + 18, a.y * .8 + 3, a.z * .96), fov:60, k:.16 }; }
