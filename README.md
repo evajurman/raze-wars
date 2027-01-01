@@ -44,7 +44,15 @@ When a fighter low on health is hit, the hit freezes for longer, the camera lean
 
 ### Arcade
 
-Pick a fighter and a difficulty, then beat six random rivals who get harder as you go. On Normal and Hard the last match is against a dark version of yourself, a little faster and stronger. If you lose, you can continue from the same match.
+Pick a fighter and a difficulty, then beat six random rivals who get harder as you go. There is a bonus stage after every second fight:
+
+- **City race:** reach the gate before time runs out. Buildings come down across the street, and the clocks, on side streets and up on roofs, give you more time. No fighting.
+- **Target break:** ten targets around the arena, in the same places every time.
+- **The monolith:** break its glowing points while it shoots back. Each one drives it further into the ground, until the crystal on top is in reach.
+
+On Normal and Hard the last match is against a dark version of yourself, a little faster and stronger. If you lose, or run out of time, you can continue from the same place.
+
+To jump straight to one while testing: `?stage=race`, `?stage=targets` or `?stage=boss`, with `&c=0` to `11` for the fighter and `&tier=0` to `2` for the difficulty.
 
 ## Fighters
 
@@ -72,6 +80,7 @@ Pick a fighter and a difficulty, then beat six random rivals who get harder as y
 | `src/cpu.js` | The computer opponent |
 | `src/view.js` | City, effects and cameras |
 | `src/figure.js`, `src/cast-a.js`, `src/cast-b.js`, `src/looks.js` | Bodies, poses and colours |
+| `src/stages.js`, `src/stage-view.js` | The bonus stages: rules, then how they look |
 | `src/cracks.js` | Cracks in the dome and the floor |
 | `src/run.js`, `src/arcade.js`, `src/aura.js` | Arcade mode: who you meet and how hard they fight, its screens, and the dark aura |
 | `src/shows.js`, `src/finale-a.js`, `src/finale-b.js` | Finishing supers. The first four fighters' are in `sim.js` and `view.js` |

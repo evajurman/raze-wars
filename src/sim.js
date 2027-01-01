@@ -7,7 +7,7 @@ const TAG = { launch:'LAUNCH', counter:'COUNTER', smash:'SMASH', redirect:'CHASE
 const STRING = { l1:1, l2:1, l3:1, launch:1, counter:1, k1:1, k2:1, b1:1, kh:1 }; // presses made during these queue up in order, so a string works at any tapping speed
 const len = Math.hypot, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export class Sim {
-  constructor({ seed = 1, p2 = 'cpu', chars = [0, 1], alts = [0, chars[0] === chars[1] ? 1 : 0], train = false, level = 1, partner = 'stand', shadow = false, tense = true } = {}) { this.shadow = shadow; this.tense = tense; this.train = train; this.alts = alts; this.level = level; this.partner = partner; this.seed = seed; this.chars = chars; this.p2 = p2; this.t = 0; this.wins = [0, 0]; this.round = 0; this.rs = seed * 2654435761 >>> 0 || 1; this.nextRound(); }
+  constructor({ seed = 1, p2 = 'cpu', chars = [0, 1], alts = [0, chars[0] === chars[1] ? 1 : 0], train = false, level = 1, partner = 'stand', shadow = false, tense = true, kind = null, tier = 1 } = {}) { this.kind = kind; this.tier = tier; this.shadow = shadow; this.tense = tense; this.train = train; this.alts = alts; this.level = level; this.partner = partner; this.seed = seed; this.chars = chars; this.p2 = p2; this.t = 0; this.wins = [0, 0]; this.round = 0; this.rs = seed * 2654435761 >>> 0 || 1; this.nextRound(); }
   rnd() { let t = this.rs += 0x6D2B79F5; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }
   nextRound() {
     this.round++; this.ev = [{ k:'reset' }]; this.stop = 0; this.yaw = Math.PI / 2; this.cine = false; this.cineT = 0; this.shots = []; this.cuts = []; this.echoes = []; this.fans = []; this.fin = null; this.out = null; this.chunks = []; this.craters = []; this.cracks = []; this.ring = null; this.phase = 'intro'; this.pt = 0; { const B = 24, n = this.train ? 0 : this.round > 1 ? B : B * 2, lead = (B - this.t % B) % B + (this.round > 1 || this.train ? B : B * 2); this.open = { lead, n, end:lead + n * 3 }; } /* a look at the city, then THREE, TWO, ONE on the beat. Later rounds count twice as fast, practice not at all */ this.timing = [];
@@ -17,6 +17,7 @@ export class Sim {
   }
   fighter(i) { return { i, c:this.chars[i], alt:this.alts[i], lock:0, look:null, armor:0, ball:null, slab:0, vary:[], ctr:0, stored:0, q:[], str:null, x:i ? 12 : -12, y:0, z:0, vx:0, vy:0, vz:0, fx:i ? -1 : 1, fz:0, state:'free', f:0, ground:true, hp:1000, en:100, sync:0, jumps:1, dashes:2, inv:0, combo:0, comboDmg:0, chases:0, launched:false, mid:null, m:null, done:0, stun:0, hitT:[], charge:0, aim:null, held:0, buf:{}, tap:{}, air:0, guardT:-99, fresh:true, t0:0, smashing:false, quake:false, through:[], raw:[0, 0], basis:null, ai:{ t:0 } }; }
   foe(f) { return this.f[1 - f.i]; }
+  get R() { return RADIUS; } // how far out you can go
   st(f) { return this.shadow && f.i ? DARK[f.c] : STATS[f.c]; }
   emit(k, o) { this.ev.push({ k, ...o }); }
   // ---- city
@@ -203,7 +204,7 @@ export class Sim {
       case 'down': f.vx *= .8; f.vz *= .8; if (f.f >= 40 && (this.phase !== 'ko' || f.hp > 0)) { this.set(f, 'free'); f.inv = 20; f.vy = .4; f.ground = false; } break;
       case 'hurled': if (this.out?.on === f.i) { this.leave(f); return; } if (this.breakOut(f, 60)) break; this.fly(f, o); return;
     }
-    if (f.state === 'airfin') { const r = len(f.x, f.z), k = Math.min(1, (RADIUS - 2) / (r || 1)); f.x *= k; f.z *= k; f.y = Math.max(this.groundH(f.x, f.z), f.y); f.vx = f.vy = f.vz = 0; return; }
+    if (f.state === 'airfin') { const r = len(f.x, f.z), k = Math.min(1, (this.R - 2) / (r || 1)); f.x *= k; f.z *= k; f.y = Math.max(this.groundH(f.x, f.z), f.y); f.vx = f.vy = f.vz = 0; return; }
     f.lastRaw = f.raw + ''; if (!f.ground) f.vy = Math.max(f.state === 'lance' ? -3 : -F.fallMax, f.vy - g); this.move(f);
   }
   grab(f, o) { this.set(f, 'swing'); f.a0 = Math.atan2(f.fz, f.fx); f.grip = 0; this.set(o, 'swung'); o.through = []; o.ground = false; this.emit('grab', { x:o.x, y:o.y + MID, z:o.z, by:f.i, on:o.i }); this.freeze(5); }
@@ -285,7 +286,7 @@ export class Sim {
       const gh = this.groundH(f.x, f.z); if (f.y <= gh) { f.y = gh;
         if (f.vy < -.55) { const big = f.quake; const p = Math.abs(f.vy); this.damage(o, f, F.craterDmg, 6, 'env', 'CRATER'); this.crater(f.x, f.z, (big ? 15 : 6.5) + p * 1.6, (big ? 3.6 : 1.7) + p * .35); const through = this.phase === 'fight' && this.crack('earth', f.x, f.y, f.z, f); this.slam(big ? 24 : 12, f, 1); if (big) for (const t of this.towers.values()) if (len(t.x - f.x, t.z - f.z) < 30) { for (let a = 0; a < 3; a++) this.carve(t.x + (this.rnd() - .5) * 8, C * (1.5 + a), t.z + (this.rnd() - .5) * 8, 3.4, t.x - f.x, 1, t.z - f.z); if (t.weak >= 0) this.topple(t, t.x - f.x, t.z - f.z, 8 + this.rnd() * 20 | 0); } f.quake = false; if (through) this.ringOut(f, 'earth'); if (this.phase === 'ko' && f.hp <= 0) { this.craters.at(-1).r += 5; f.y = this.groundH(f.x, f.z); return this.bury(f); } this.set(f, 'down'); f.y = this.groundH(f.x, f.z); f.ground = true; f.vx = f.vy = f.vz = 0; return; }
         f.vy = Math.abs(f.vy) * .25; f.vx *= .96; f.vz *= .96; if (f.f % 3 === 0) this.emit('skid', { x:f.x, y:gh, z:f.z }); }
-      const r = len(f.x, f.z); if (r > RADIUS - 1.5) { const nx = f.x / r, nz = f.z / r, d = f.vx * nx + f.vz * nz; f.x = nx * (RADIUS - 1.6); f.z = nz * (RADIUS - 1.6); if (d > .4) { this.damage(o, f, 20); this.emit('barrier', { x:f.x, y:cy, z:f.z, hard:1 }); const through = this.phase === 'fight' && f.broke !== f.t0 && this.crack('sky', f.x, cy, f.z, f); f.broke = f.t0; if (through) { this.ringOut(f, 'sky'); f.vx = nx * 2; f.vz = nz * 2; this.eject(f); this.freeze(20); return; } this.slam(8, f, 1); f.vx = (f.vx - 2 * d * nx) * .55; f.vz = (f.vz - 2 * d * nz) * .55; f.through = []; } }
+      const r = len(f.x, f.z); if (r > this.R - 1.5) { const nx = f.x / r, nz = f.z / r, d = f.vx * nx + f.vz * nz; f.x = nx * (RADIUS - 1.6); f.z = nz * (RADIUS - 1.6); if (d > .4) { this.damage(o, f, 20); this.emit('barrier', { x:f.x, y:cy, z:f.z, hard:1 }); const through = this.phase === 'fight' && f.broke !== f.t0 && this.crack('sky', f.x, cy, f.z, f); f.broke = f.t0; if (through) { this.ringOut(f, 'sky'); f.vx = nx * 2; f.vz = nz * 2; this.eject(f); this.freeze(20); return; } this.slam(8, f, 1); f.vx = (f.vx - 2 * d * nx) * .55; f.vz = (f.vz - 2 * d * nz) * .55; f.through = []; } }
     }
     f.vx *= F.hurlDrag; f.vz *= F.hurlDrag; if (f.vy > 0) f.vy *= .975; if (f.vy > -1) f.vy -= .008; if (len(f.vx, f.vy, f.vz) < .5) { this.set(f, 'free'); f.ground = f.y <= this.groundH(f.x, f.z) + .01; }
   }
@@ -297,7 +298,7 @@ export class Sim {
       if (f.y <= gh) { f.y = gh; this.land(f); } else if (this.boxHit(f.x, f.y, f.z)) { if (f.vy < 0) { f.y = Math.ceil(f.y / C - .001) * C; this.land(f); } else { f.y -= f.vy / n; f.vy = 0; } }
     }
     if (f.ground) { const gh = this.groundH(f.x, f.z); if (f.y - gh < .7) f.y = gh; else if (!this.boxHit(f.x, f.y - .3, f.z)) f.ground = false; }
-    const r = len(f.x, f.z); if (r > RADIUS - 2) { f.x *= (RADIUS - 2) / r; f.z *= (RADIUS - 2) / r; if (this.t % 12 === 0) this.emit('barrier', { x:f.x, y:f.y + MID, z:f.z }); }
+    const r = len(f.x, f.z); if (r > this.R - 2) { f.x *= (this.R - 2) / r; f.z *= (this.R - 2) / r; if (this.t % 12 === 0) this.emit('barrier', { x:f.x, y:f.y + MID, z:f.z }); }
   }
   land(f) { if (f.vy < -.3) this.emit('land', { x:f.x, y:f.y, z:f.z }); f.vy = 0; f.ground = true; f.jumps = 1; f.dashes = this.st(f).dashes; f.air = 0; }
   shotTick(s) {
