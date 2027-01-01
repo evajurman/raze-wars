@@ -6,6 +6,7 @@ export const FEEL = {
   hurlDrag:.991, towerDrag:.86, hurlRadius:3.4, towerDmg:32, craterDmg:36, splatSpeed:.75,
   lightStop:6, heavyStop:18, smashStop:8, damage:.66, comboScale:.9, variety:.24, spiceDmg:7, counterTime:34, energyRegen:.16, syncGive:.09, syncTake:.08, shieldDrain:.3, chaseCost:12,
   domeHits:4, domeNear:16, floorHits:4, floorNear:7, // how many hard landings in one place break through, and how close together they have to be
+  flourish:180, // after a knockout: how long, in frames, you can keep hitting them before they drop
   tell:18, parry:8, parryGap:30, parryStag:26, lunge:6, lungeFrom:3.4, // tell: least warning, in frames, before a move that goes through a held shield lands. parry: how much of a dash toward them knocks a hit away, and how long since your last dash. lunge: extra startup on a quick opening hit from further away than this
   tenseFrom:380, tenseFull:120, tenseLight:1.2, tenseHeavy:.9, // below this much health hits freeze longer and the music drops out, up to this much extra
   camPitch:.62, camNear:40, camFar:94, camSpread:.95, flashFrames:14,

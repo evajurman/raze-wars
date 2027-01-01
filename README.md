@@ -47,6 +47,10 @@ Attacks come in two kinds. Most can be blocked or parried. A few flash red first
 
 The dome and the floor remember where people land. Four hard landings in one place break through, and whoever goes through loses the round, however much health they have left. Cracks get longer and brighter each time, and glow orange when the next one will do it. They last until the end of the round.
 
+### After the knockout
+
+A knockout does not end the combo. For up to three seconds you can keep hitting them, launch them, finish with a weapon, drive them into the ground or send them through the dome. Stop hitting and they drop.
+
 ### Tense endings
 
 When a fighter low on health is hit, the hit freezes for longer, the camera leans in and the music stops dead until the next beat after the hit. Turn it off in Settings.
@@ -57,7 +61,7 @@ Pick a fighter and a difficulty, then beat six random rivals who get harder as y
 
 - **City race:** reach the gate before time runs out. Broken walls block the streets, so you have to jump, and buildings come down across them. Most clocks are on top of the walls and up on the roofs. No fighting.
 - **Target break:** ten targets around the arena, in the same places every time.
-- **The monolith:** break its glowing points while it shoots back. Each one drives it further into the ground, until the crystal on top is in reach.
+- **The monolith:** taller than the dome, and shielded. Break the crystals around it (a line joins each one to the shield), then smash its bottom floor apart before the shield comes back. Everything above crashes down a floor. After the second floor it drops right through the street, and the crystal on top is in reach.
 
 On Normal and Hard the last match is against a dark version of yourself, a little faster and stronger. If you lose, or run out of time, you can continue from the same place.
 
