@@ -40,7 +40,7 @@ The dome and the floor remember where people land. Four hard landings in one pla
 
 ### Tense endings
 
-When somebody is low on health, hits freeze for longer, the camera leans in and the music stops dead until the next beat after the hit. Turn it off in Settings.
+When a fighter low on health is hit, the hit freezes for longer, the camera leans in and the music stops dead until the next beat after the hit. Turn it off in Settings.
 
 ### Arcade
 

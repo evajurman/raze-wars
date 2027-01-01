@@ -21,6 +21,9 @@ function wield(sim, me, o, d, to) { // letting go of a held weapon move at a sen
     case 'sheathe': return { b:me.f < 14 + (a.hold ?? 20) && !(o.state === 'recoil' || o.state === 'stagger') && d > 6 ? K : 0 }; case 'raise': return { b:me.f < 12 || d > 9 && me.f < 70 ? K : 0, world:to }; case 'reapw': { const R = 8 + Math.min(1, me.charge / 40) * 14; return { b:me.f < 8 || d > R - 2 && me.f < 60 ? K : 0, world:to }; } case 'vanish': return { b:me.lock < 1 + (a.hold ?? 20) / 14 ? K : 0 };
     case 'plant': return { b:me.f < 6 + (a.hold ?? 20) * .6 ? K : 0 }; case 'soar': return { b:me.f > 14 && sim.t % 8 < 4 ? K : 0, world:to }; case 'windup': return { b:me.f < 20 + (a.hold ?? 20) * 2 && !(d < 13 && d > 7 && me.f > 22) ? K : 0, world:d > 8 ? to : null }; case 'toss': return { b:0, world:wallward(sim, o) }; default: return { b:0 }; }
 }
+export function pace(sim, me) { // before the bell: circles you, keeping its distance
+  if (sim.p2 === 'dummy' || sim.pt < sim.open.lead) return null; const o = sim.foe(me), dx = o.x - me.x, dz = o.z - me.z, d = Math.hypot(dx, dz) || 1, turn = (sim.seed + sim.round) % 2 ? 1 : -1, in_ = d > 26 ? .5 : d < 18 ? -.9 : 0; return { b:0, world:[dx / d * in_ - dz / d * turn, dz / d * in_ + dx / d * turn] };
+}
 export function think(sim, me) {
   const o = sim.foe(me), a = me.ai, dx = o.x - me.x, dy = o.y - me.y, dz = o.z - me.z, flat = Math.hypot(dx, dz) || 1, d = Math.hypot(flat, dy), to = [dx / flat, dz / flat], r = () => sim.rnd(); let b = 0, dir = null;
   const pulse = (k, n = 12) => sim.t % n < n / 2 ? k : 0;

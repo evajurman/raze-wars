@@ -1,6 +1,6 @@
 // The whole fight, with no rendering and no Math.random: same seed + same inputs = same fight. That is what makes replays work.
 import { SUPER, FEEL as F, MOVES, HELD, STATS, DARK, S16 } from './tune.js';
-import { think } from './cpu.js'; import { WEAPON, WIELD, Weapons, melee } from './weapons.js'; import { SHOWS } from './shows.js';
+import { think, pace } from './cpu.js'; import { WEAPON, WIELD, Weapons, melee } from './weapons.js'; import { SHOWS } from './shows.js';
 export const C = 2.5, PITCH = 24, N = 4, RADIUS = 80, MID = 2.9; // cell size, tower spacing, cells per side, barrier, foot to centre
 export const J = 1, K = 2, L = 4, S = 8;
 const TAG = { launch:'LAUNCH', counter:'COUNTER', smash:'SMASH', redirect:'CHASE' }; // things that count as variety in a combo
@@ -10,7 +10,7 @@ export class Sim {
   constructor({ seed = 1, p2 = 'cpu', chars = [0, 1], alts = [0, chars[0] === chars[1] ? 1 : 0], train = false, level = 1, partner = 'stand', shadow = false, tense = true } = {}) { this.shadow = shadow; this.tense = tense; this.train = train; this.alts = alts; this.level = level; this.partner = partner; this.seed = seed; this.chars = chars; this.p2 = p2; this.t = 0; this.wins = [0, 0]; this.round = 0; this.rs = seed * 2654435761 >>> 0 || 1; this.nextRound(); }
   rnd() { let t = this.rs += 0x6D2B79F5; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }
   nextRound() {
-    this.round++; this.ev = [{ k:'reset' }]; this.stop = 0; this.yaw = Math.PI / 2; this.cine = false; this.cineT = 0; this.shots = []; this.cuts = []; this.echoes = []; this.fans = []; this.fin = null; this.out = null; this.chunks = []; this.craters = []; this.cracks = []; this.ring = null; this.phase = 'intro'; this.pt = 0; this.timing = [];
+    this.round++; this.ev = [{ k:'reset' }]; this.stop = 0; this.yaw = Math.PI / 2; this.cine = false; this.cineT = 0; this.shots = []; this.cuts = []; this.echoes = []; this.fans = []; this.fin = null; this.out = null; this.chunks = []; this.craters = []; this.cracks = []; this.ring = null; this.phase = 'intro'; this.pt = 0; { const B = 24, n = this.train ? 0 : this.round > 1 ? B : B * 2, lead = (B - this.t % B) % B + (this.round > 1 || this.train ? B : B * 2); this.open = { lead, n, end:lead + n * 3 }; } /* a look at the city, then THREE, TWO, ONE on the beat. Later rounds count twice as fast, practice not at all */ this.timing = [];
     this.towers = new Map();
     for (let i = -4; i < 4; i++) for (let k = -4; k < 4; k++) { const x = (i + .5) * PITCH, z = (k + .5) * PITCH; if (len(x, z) > RADIUS - 9) continue; const h = 5 + Math.floor(this.rnd() * 9); this.towers.set(i + ',' + k, { id:i + ',' + k, x, z, h, cells:new Uint8Array(N * N * h).fill(1), ver:1, weak:-1, grace:0 }); }
     this.f = [0, 1].map(i => this.fighter(i));
@@ -61,11 +61,11 @@ export class Sim {
   }
   // ---- timing: freezes always end on a sixteenth, which pulls the fight back onto the beat
   freeze(n) { n = Math.round(n); while ((this.t + n) % S16) n++; this.stop = Math.max(this.stop, n); }
-  tension() { // 0 to 1: how close somebody is to losing. Full strength only in a round that could settle the match
-    if (!this.tense || this.train || this.fin || this.phase === 'intro') return 0; const k = this.phase === 'ko' ? 1 : clamp((F.tenseFrom - Math.min(this.f[0].hp, this.f[1].hp)) / (F.tenseFrom - F.tenseFull), 0, 1); return Math.max(...this.wins) >= (this.phase === 'ko' ? 2 : 1) ? k : k * .6;
+  tension(v) { // 0 to 1: how close the one being hit is to losing. Hits on someone healthy are never tense, whoever throws them. Full strength only in a round that could settle the match
+    if (!this.tense || this.train || this.fin || this.phase === 'intro') return 0; const k = clamp((F.tenseFrom - v.hp) / (F.tenseFrom - F.tenseFull), 0, 1); return Math.max(...this.wins) >= (this.phase === 'ko' ? 2 : 1) ? k : k * .6;
   }
   slam(n, v, big = 0) { // the freeze on a hit. Near the end it holds longer, and everything but the hit goes quiet
-    const k = this.tension(); this.freeze(n * (1 + k * (big ? F.tenseHeavy : F.tenseLight)) + (n < 1 ? k * 6 : 0)); if (k > .08) this.emit('hush', { x:v.x, y:v.y + MID, z:v.z, on:v.i, much:k, n:this.stop, big });
+    const k = this.tension(v); this.freeze(n * (1 + k * (big ? F.tenseHeavy : F.tenseLight)) + (n < 1 ? k * 6 : 0)); if (k > .08) this.emit('hush', { x:v.x, y:v.y + MID, z:v.z, on:v.i, much:k, n:this.stop, big });
   }
   // ---- damage
   damage(a, v, d, en = 6, kind = 'env', tag = null) { // kind: punch, shot or env. tag: each different one in a combo is worth more
@@ -99,7 +99,7 @@ export class Sim {
     if (v.armor > 0 && !m.hurl && !opt.force && this.phase === 'fight') { v.armor--; this.damage(a, v, m.dmg * .6, 6, m.kind ?? 'punch'); this.emit('block', at); this.freeze(5); if (this.phase === 'fight') return 'hit'; }
     const big = !!m.hurl; this.damage(a, v, m.dmg * (opt.mul ?? 1), 6, m.kind ?? 'punch', m.tag ?? TAG[a.state === 'atk' ? a.mid : ''] ?? null); if (a.mid === 'counter') a.launched = true; this.timing.push({ t:this.t, off:(this.t + 3) % S16 - 3 }); if (this.timing.length > 24) this.timing.shift();
     if (big) { const d = this.aim(a, v); this.hurl(v, ...d, m.hurl * (opt.mul ?? 1) * (this.phase === 'ko' ? 1.35 : 1)); const c = [v.x, v.y + MID, v.z], tw = this.blocked(...c, c[0] + d[0] * 44, c[1] + d[1] * 44, c[2] + d[2] * 44); v.smashing = !!tw || d[1] < -.6; this.emit('heavy', { ...at, dx:d[0], dy:d[1], dz:d[2], pow:m.hurl * (opt.mul ?? 1) }); this.slam(F.heavyStop, v, 1); }
-    else { this.set(v, 'hit'); v.stun = Math.max(20, m.stun - Math.max(0, v.combo - 5) * 3); const push = m.pull ? -m.pull : .1; v.vx = a.fx * push; v.vz = a.fz * push; v.vy = m.lift ?? (m.pull ? .12 : .02); v.ground = false; this.emit('light', { ...at, n:v.combo, lift:m.lift }); const quick = this.st(a).quick && (a.mid === 'l1' || a.mid === 'l2'); if (!quick || this.tension() > .5) this.slam(quick ? 0 : F.lightStop - 1, v); }
+    else { this.set(v, 'hit'); v.stun = Math.max(20, m.stun - Math.max(0, v.combo - 5) * 3); const push = m.pull ? -m.pull : .1; v.vx = a.fx * push; v.vz = a.fz * push; v.vy = m.lift ?? (m.pull ? .12 : .02); v.ground = false; this.emit('light', { ...at, n:v.combo, lift:m.lift }); const quick = this.st(a).quick && (a.mid === 'l1' || a.mid === 'l2'); if (!quick || this.tension(v) > .5) this.slam(quick ? 0 : F.lightStop - 1, v); }
     return 'hit';
   }
   aim(a, v) { // finishers go where you hold; hold nothing in the air and they go straight down
@@ -364,8 +364,8 @@ export class Sim {
   // ---- one frame
   tick(inputs = []) {
     this.ev = []; this.t++; const [a, b] = this.f, live = this.phase === 'fight'; this.pt++; if (this.out) this.pt = this.out.end ? 120 + this.out.t - this.out.end : 60; // the round waits until they are gone
-    if (this.phase === 'intro' && this.pt >= 72) { this.phase = 'fight'; this.emit('fight'); }
-    this.read(a, live ? inputs[0] : null); this.read(b, live ? inputs[1] ?? (this.p2 !== 'human' ? think(this, b) : null) : null);
+    const walk = this.phase === 'intro', legs = q => q && { ...q, b:(q.b ?? 0) & S }; if (walk) { const q = this.open, c = (this.pt - q.lead) / q.n; if (this.pt >= q.end) { this.phase = 'fight'; this.emit('fight'); } else if (c >= 0 && c % 1 === 0) this.emit('count', { n:3 - c }); } // before the bell you can run and jump, nothing else
+    this.read(a, live ? inputs[0] : walk ? legs(inputs[0]) : null); this.read(b, live ? inputs[1] ?? (this.p2 !== 'human' ? think(this, b) : null) : walk ? this.p2 === 'human' ? legs(inputs[1]) : pace(this, b) : null);
     if (this.stop > 0) { this.stop--; return; }
     if (this.phase === 'ko' && this.pt > 230) { if (Math.max(...this.wins) >= 2) { this.wins = [0, 0]; this.round = 0; } this.nextRound(); return; }
     if (this.fin) { this.finaleTick(); this.chunks = this.chunks.filter(c => this.chunkTick(c)); return; }
