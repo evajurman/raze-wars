@@ -249,7 +249,7 @@ export class Sim {
   leave(f) { // drives the loser once they are on their way out
     const q = this.out, o = this.foe(f); q.t++; if (q.kind === 'earth') {
       const d = len(o.x - q.x, o.z - q.z), m = q.R + 2.5; if (q.open && o.y < q.y + 3 && d < m) { const k = Math.min(.45, m - d) / (d || 1); o.x += (o.x - q.x || .01) * k; o.z += (o.z - q.z) * k; }
-      if (q.t === 10) { q.open = 1; q.R = 5.2; f.vy = -.25; this.emit('cave', { x:q.x, y:q.y, z:q.z, r:q.R, on:f.i }); this.freeze(5); return; } if (!q.open) return; q.r = Math.min(q.R, q.r + 1.1);
+      if (q.t === 10) { q.open = 1; q.R = 3.6; f.vy = -.25; this.emit('cave', { x:q.x, y:q.y, z:q.z, r:q.R, on:f.i }); this.freeze(5); return; } if (!q.open) return; q.r = Math.min(q.R, q.r + 1.1);
       f.vy = Math.max(-2.4, f.vy - .05); f.y += f.vy; if (f.y < q.y - 74 && !f.gone) { f.gone = true; q.end = q.t; this.emit('gone', { x:q.x, y:q.y, z:q.z, deep:1, on:f.i, by:o.i }); } }
     else {
       const n = 3; if (!f.gone) for (let i = 0; i < n; i++) { f.x += f.vx / n; f.y += f.vy / n; f.z += f.vz / n; const cy = f.y + MID; if (q.hit) continue;

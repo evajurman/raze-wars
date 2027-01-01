@@ -6,7 +6,7 @@ A 3D arena fighter for the browser: twelve polygon fighters, a wireframe city yo
 
 | | |
 |---|---|
-| ![Character select](docs/select.png) | ![A fighter goes through the floor and leaves their outline](docs/buried.png) |
+| ![Character select](docs/select.png) | ![A fighter goes through the floor](docs/buried.png) |
 | ![Two supers meet](docs/clash.png) | ![The title screen](docs/title.png) |
 
 ## Play
@@ -61,7 +61,6 @@ Xbox, PlayStation and Nintendo controllers work, and every fight button can be c
 | `src/view.js` | City, effects and cameras |
 | `src/figure.js`, `src/cast-a.js`, `src/cast-b.js`, `src/looks.js` | Bodies, poses and colours |
 | `src/shows.js`, `src/finale-a.js`, `src/finale-b.js` | Finishing supers. The first four fighters' are in `sim.js` and `view.js` |
-| `src/cutout.js` | The fighter-shaped hole in the floor |
 | `src/music.js`, `src/bands.js` | The track and sound effects. Each fighter has a band, and the track leans toward whoever is winning |
 | `src/screens.js`, `src/roster.js`, `src/panel.js`, `src/hud.js` | Title, character select, victory, menus, and the words that describe each fighter |
 | `src/input.js`, `src/settings.js` | Keyboard, controllers and player settings |
