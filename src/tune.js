@@ -1,0 +1,46 @@
+// Every number that decides how the game feels. The debug panel (`) edits FEEL live and can save it to tuning.json.
+// Time is in frames at 60fps. 150 BPM makes a sixteenth note exactly 6 frames, so timings here are multiples of 6.
+export const S16 = 6, BEAT = 24, BAR = 96;
+export const FEEL = {
+  run:.42, accel:.09, airAccel:.03, jump:.8, gravity:.021, fallMax:.95, dash:1.25, dashFrames:12, kickOut:.8,
+  hurlDrag:.991, towerDrag:.86, hurlRadius:3.4, towerDmg:32, craterDmg:36, splatSpeed:.75,
+  lightStop:6, heavyStop:18, smashStop:8, damage:.66, comboScale:.9, variety:.24, spiceDmg:7, counterTime:34, energyRegen:.16, syncGive:.09, syncTake:.08, shieldDrain:.3, chaseCost:12,
+  camPitch:.62, camNear:40, camFar:94, camSpread:.95, flashFrames:14,
+};
+// What makes each fighter different. run/dash/jump: speed. punch and shot: damage of each kind. stag: how long a blocked puncher reels (frames). light: how far they get knocked. rec: recovery time. quick: string hits land on every sixteenth instead of every other.
+export const STATS = [
+  { run:1, dash:1, jump:1, punch:.85, shot:1.16, light:1, rec:1, dashes:2, regen:1, stag:30 },         // GOLD   lives by his shots. Shield: MIRROR stores blocked punches as charge
+  { run:1, dash:1, jump:1, punch:1.32, shot:.76, light:1, rec:1, dashes:2, regen:1, stag:42 },        // RED    lives by his fists. Shield: IRON, the longest stagger
+  { run:.9, dash:.95, jump:.96, punch:1.01, shot:.95, light:.88, rec:1.1, dashes:2, regen:1, stag:30 }, // PURPLE grappler: a hook instead of bullets. Shield: CATCH, the counter is a throw
+  { run:1.32, dash:1.18, jump:1.08, punch:1.04, shot:1.04, light:1.08, rec:.65, dashes:3, regen:1.15, stag:30, quick:1 }, // GREEN fast and light, rapid fire. Shield: SLIP, ends up behind you
+];
+// The super: a punch to catch them, a flurry, then one last blow. If that last blow would end the round it becomes the finale.
+export const SUPER = { open:20, hit:31, hits:8, last:185 };
+// Held shots. Each fighter has one: hold K, let go to fire. K after the third hit of a string fires the big version at once.
+// The melee fighters (4 to 11). Their K is a weapon, so `shot` is how hard the weapon hits. Moves are in weapons.js.
+STATS.push(
+  { run:1.15, dash:1.1, jump:1.06, punch:.99, shot:1.15, light:1.05, rec:.85, dashes:3, regen:1.1, stag:30 },  // TEMPO   dancer: always moving, spins that knock shots away
+  { run:1, dash:1.05, jump:1, punch:.81, shot:1.07, light:1, rec:1, dashes:2, regen:1, stag:44 },            // SEVER   sword: one long cut, damage lands late
+  { run:.84, dash:.9, jump:.93, punch:.93, shot:.93, light:.82, rec:1.12, dashes:2, regen:1, stag:44 },   // TIMBER  axe: slow, armoured, fells buildings
+  { run:1.28, dash:1.18, jump:1.08, punch:.84, shot:.84, light:1.08, rec:.72, dashes:3, regen:1.15, stag:28, quick:1 }, // ECHO daggers: fast, and hits again a beat later
+  { run:1.08, dash:1.05, jump:1.12, punch:.88, shot:1.02, light:1, rec:.95, dashes:2, regen:1, stag:30 },   // VAULT   spear: longest poke, dives from above
+  { run:.82, dash:.88, jump:.92, punch:1.1, shot:1.14, light:.8, rec:1.12, dashes:2, regen:1, stag:44 },      // WRECK   ball and chain: owns the space around him
+  { run:.96, dash:.98, jump:1.02, punch:.92, shot:.95, light:1, rec:1, dashes:2, regen:1, stag:32 },          // DIRGE   scythe: drags you in, hits behind shields
+  { run:.84, dash:.9, jump:.94, punch:1.17, shot:1.06, light:.82, rec:1.12, dashes:2, regen:1, stag:44 });  // SLAB    fists, and pieces of the city
+export const HELD = {
+  0:{ kind:'blast', full:48, speed:1.75, dmg:[22, 64], size:[.9, 2.5], hurl:[0, 2.3], cost:[4, 16], fin:{ size:3.3, dmg:62, hurl:2.7 } },
+  1:{ kind:'missiles', full:48, per:6, max:8, speed:1.2, dmg:13, turn:.13, cost:2.5, fin:{ count:12, dmg:9, hurl:2.7 } },
+  2:{ kind:'hook', full:30, speed:2.6, range:[36, 70], dmg:[14, 30], cost:[8, 18], reel:2.5, spin:30, throwDmg:62, hurl:2.6 }, // tap: yank them in. held: beats shields, then spins and throws
+  3:{ kind:'rapid', every:3, speed:2, dmg:9, cost:2.2, fin:{ count:16, dmg:8, hurl:2.3 } },
+};
+// s/a/r: startup, active, recovery. reach: how far it magnets to the foe. cap: magnet speed. hurl: launch speed
+export const MOVES = {
+  l1:{ s:6, a:4, r:14, reach:15, cap:2.1, dmg:20, stun:46, next:'l2' },
+  l2:{ s:6, a:4, r:14, reach:12, cap:2, dmg:20, stun:46, next:'l3' },
+  l3:{ s:6, a:4, r:16, reach:12, cap:2, dmg:25, stun:52, next:'heavy' },
+  launch:{ s:6, a:4, r:16, reach:12, cap:2, dmg:26, stun:58, lift:.95, next:'l1' },
+  counter:{ s:6, a:5, r:18, reach:16, cap:3, dmg:30, stun:60, lift:.95, next:'l1' }, // J after blocking a punch
+  heavy:{ s:12, a:4, r:22, reach:14, cap:1.6, dmg:55, hurl:1.9, aim:1 },
+  smash:{ s:6, a:5, r:28, reach:20, cap:3, dmg:62, hurl:2.2, aim:1, breaks:1 }, // charged J+K; charge adds up to +70%
+  redirect:{ s:2, a:4, r:20, reach:16, cap:3, dmg:44, hurl:2.3, aim:1, breaks:1 }, // lands after a chase
+};

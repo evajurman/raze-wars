@@ -1,0 +1,14 @@
+{
+  "name": "raze-wars",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A 3D arena fighter in a breakable wireframe city, where every hit lands on the beat",
+  "scripts": {
+    "start": "node serve.mjs --open",
+    "test": "node tools/scenarios.mjs",
+    "soak": "node tools/soak.mjs 20",
+    "matchups": "node tools/matchups.mjs 60"
+  },
+  "license": "MIT"
+}

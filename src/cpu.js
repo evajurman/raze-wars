@@ -1,0 +1,65 @@
+import { WIELD } from './weapons.js';
+// A sparring partner. Uses only sim.rnd(), so replays stay exact.
+const J = 1, K = 2, L = 4, S = 8;
+// guard: chance to block a punch it sees coming, plus wary for every time you opened it up the same way. counter: answers a blocked punch. react: frames before it does.
+// cont: keeps a combo going. lift, kfin, chase: spends the fancy ingredients. crack: breaks a shield instead of punching it. busy: how often it starts something.
+export const LEVELS = [
+  { name:'EASY', guard:.0, wary:.012, counter:.2, react:20, cont:.4, lift:.2, kfin:.1, chase:.04, crack:.15, busy:.42, perfect:0, dodge:0 },
+  { name:'NORMAL', guard:.05, wary:.07, counter:.5, react:16, cont:.64, lift:.45, kfin:.3, chase:.3, crack:.5, busy:1, perfect:.2, dodge:.35 },
+  { name:'HARD', guard:.4, wary:.12, counter:.97, react:7, cont:.94, lift:.75, kfin:.5, chase:.85, crack:.9, busy:1.35, perfect:.5, dodge:.85 },
+];
+function partner(sim, me) { // practice: stands there, holds a shield when you attack, or throws punches for you to block
+  const o = sim.foe(me), d = Math.hypot(o.x - me.x, o.y - me.y, o.z - me.z); if (sim.partner === 'guard') return { b:d < 18 && o.state !== 'charge' || me.state === 'shield' && me.f < 30 ? L : 0 };
+  if (sim.partner === 'punch') { const n = sim.t % 150; return me.state === 'atk' ? { b:sim.t % 12 < 6 ? J : 0 } : d > 9 ? { b:0, world:[(o.x - me.x) / d, (o.z - me.z) / d] } : { b:n < 4 ? J : 0 }; } return null;
+}
+const CLOSE = [0, 0, 0, 0, 24, 11, 9, 7, 12, 11, 11, 8]; // how near each melee fighter likes to start a swing
+function wield(sim, me, o, d, to) { // letting go of a held weapon move at a sensible moment
+  const a = me.ai, V = LEVELS[me.lv ?? sim.level ?? 1], out = sim.boxHit; switch (me.state) {
+    case 'poise': return { b:a.big ? K : 0, world:to }; case 'spin': return { b:me.f < 26 + (a.hold ?? 20) * 1.6 && d < 20 ? K : 0, world:to };
+    case 'sheathe': return { b:me.f < 14 + (a.hold ?? 20) && !(o.state === 'recoil' || o.state === 'stagger') && d > 6 ? K : 0 }; case 'raise': return { b:me.f < 12 || d > 9 && me.f < 70 ? K : 0, world:to }; case 'reapw': { const R = 8 + Math.min(1, me.charge / 40) * 14; return { b:me.f < 8 || d > R - 2 && me.f < 60 ? K : 0, world:to }; } case 'vanish': return { b:me.lock < 1 + (a.hold ?? 20) / 14 ? K : 0 };
+    case 'plant': return { b:me.f < 6 + (a.hold ?? 20) * .6 ? K : 0 }; case 'soar': return { b:me.f > 14 && sim.t % 8 < 4 ? K : 0, world:to }; case 'windup': return { b:me.f < 20 + (a.hold ?? 20) * 2 && !(d < 13 && d > 7 && me.f > 22) ? K : 0, world:d > 8 ? to : null }; case 'toss': return { b:0, world:wallward(sim, o) }; default: return { b:0 }; }
+}
+export function think(sim, me) {
+  const o = sim.foe(me), a = me.ai, dx = o.x - me.x, dy = o.y - me.y, dz = o.z - me.z, flat = Math.hypot(dx, dz) || 1, d = Math.hypot(flat, dy), to = [dx / flat, dz / flat], r = () => sim.rnd(); let b = 0, dir = null;
+  const pulse = (k, n = 12) => sim.t % n < n / 2 ? k : 0;
+  if (sim.p2 === 'dummy') return partner(sim, me); const V = LEVELS[me.lv ?? sim.level ?? 1];
+  if (me.combo && !a.was) a.wary = Math.min(5, (a.wary ?? 0) + 1); a.was = me.combo; // the more often you open it up the same way, the more it guards
+  if (me.state === 'hit' && ['shoot', 'rapid', 'fling', 'free'].includes(o.state) && me.combo < 5 && d > 5) { if (a.hurt !== me.t0) { a.hurt = me.t0; a.cover = r() < V.dodge; } if (a.cover) { a.guard = 16; return { b:L }; } }
+  if (me.state === 'hit' || me.state === 'hurled') { if (me.en >= 60 && me.combo > 4 && r() < .025) b = K | L; else if (me.state === 'hurled' && me.f > 30 && r() < .08) b = S; return { b }; }
+  if (me.c > 3 && WIELD.includes(me.state)) return wield(sim, me, o, d, to);
+  if (me.state === 'atk') { if (me.done && me.landed === 'hit') { if (a.seen !== o.combo) { a.seen = o.combo; a.cont = r() < V.cont; a.kfin = r() < V.kfin; a.up = r() < V.lift; } if (!a.cont) return { b:0 }; a.fin ??= [Math.cos(r() * 6.28), Math.sin(r() * 6.28)]; if (me.c > 3 && (me.mid === 'k1' || me.mid === 'k2' || me.mid === 'b1' || me.mid === 'kh')) return { b:pulse(a.kfin || me.mid === 'k1' ? K : a.up ? S : J, 6), world:wallward(sim, o) }; if (a.kfin && (me.mid === 'l3' || me.mid === 'launch' || me.mid === 'counter')) return { b:pulse(K, 6), world:a.t % 2 ? wallward(sim, o) : null }; b = me.mid === 'l2' && !me.launched && a.up ? pulse(S) : pulse(J); dir = me.mid === 'l3' || me.mid === 'heavy' ? (a.t % 3 ? wallward(sim, o) ?? a.fin : null) : null; } else a.fin = null; return { b, world:dir }; }
+  if (me.state === 'aimshot') return { b:me.charge < (a.hold ?? 30) + 6 && d > 9 ? K : 0, world:[-to[1] * (a.turn ?? 1), to[0] * (a.turn ?? 1)] };
+  if (['hook', 'reel', 'reeled', 'swung', 'zip'].includes(me.state)) return { b:0 }; if (me.state === 'swing') return { b:0, world:wallward(sim, o) };
+  if (me.state === 'rapid') return { b:me.f < (a.hold ?? 30) * 1.6 && d > 7 ? K : 0, world:[-to[1] * (a.turn ?? 1), to[0] * (a.turn ?? 1)] };
+  if (me.state === 'finshot' || me.state === 'recoil') return { b:0 };
+  if (me.state === 'charge') return { b:me.charge < (a.hold ?? 24) ? J | K : 0, world:wallward(sim, o) };
+  if (o.state === 'hurled' && o.combo && me.chases < 2 && a.chase !== o.through) { a.chase = o.through; if (r() < V.chase) a.go = 12; } if (a.go > 0) { a.go--; return { b:pulse(L, 6), world:wallward(sim, o) ?? to }; }
+  if (me.ctr >= sim.t && (me.state === 'shield' || me.state === 'free')) { if (a.seenCtr !== me.ctr) { a.seenCtr = me.ctr; a.answer = r() < V.counter ? sim.t + V.react : 1e9; } if (sim.t >= a.answer) return { b:L | pulse(J, 6) }; a.wary = Math.max(0, (a.wary ?? 0) - .004); return { b:L }; }
+  if (me.state === 'shield') { if (o.state === 'stagger') { a.plan = 'hit'; a.t = 24; return { b:0 }; } if (a.guard-- > 0) return { b:L }; a.t = 0; if (a.plan === 'guard') a.plan = 'side'; return { b:0 }; }
+  if (--a.t <= 0 || a.plan == null) { a.t = (14 + r() * 30) / V.busy | 0; const q = r(); a.plan = o.inv || o.state === 'down' ? 'back' : me.sync >= 100 && d < 34 && q < (me.final ? .7 : .35) ? 'super' : d < 13 ? (me.c > 3 && r() < .5 ? r() < .62 ? 'swing' : 'big' : q < .36 * V.busy ? 'hit' : q < .36 * V.busy + .1 ? 'charge' : q < .64 ? 'side' : q < .84 ? 'back' : 'guard') : d < 34 ? (q < .22 ? 'near' : q < .36 ? 'dash' : q < .58 ? me.c === 4 ? 'swing' : me.c > 3 ? r() < .55 ? 'big' : 'dash' : 'shoot' : q < .74 ? 'jump' : 'side') : (q < .4 ? 'near' : q < .65 ? 'dash' : q < .85 ? 'jump' : me.c > 3 ? me.c === 11 && !me.slab ? 'big' : 'near' : 'shoot'); a.turn = r() < .5 ? 1 : -1; a.hold = 12 + r() * 36; a.guard = 20 + r() * 20; }
+  if ((o.state === 'atk' && !o.done && o.f === 2 && r() < V.guard + V.wary * (a.wary ?? 0) || o.state === 'dash' && o.f === 3 && r() < V.guard * 2) && d < 14) { a.guard = 24; return { b:L }; }
+  if ((o.state === 'shield' || o.state === 'stagger') && d < 14 && a.saw !== o.t0) { a.saw = o.t0; if (o.state === 'shield' && r() < V.crack) { a.plan = me.c === 2 && r() < .5 ? 'grab' : me.c === 10 && r() < .6 ? 'big' : 'charge'; a.t = 30; a.hold = 14; } }
+  if (V.dodge && ['raise', 'reapw', 'windup', 'sheathe', 'spin', 'plant', 'aimshot'].includes(o.state) && a.fear !== o.t0 && o.f > 8 && d < 24) { a.fear = o.t0; const q = r(); if (q < V.dodge) { a.plan = q < V.dodge * .45 && d < 14 && o.state !== 'raise' ? 'hit' : o.state === 'sheathe' || o.state === 'raise' ? 'side' : 'back'; a.t = 26; a.slip = 5; } } // someone is winding up something big: get out of the way, or stop them
+  if (V.dodge) { const e = sim.echoes?.find(q => q.by !== me.i && q.t < 8); if (e && a.shot !== e) { a.shot = e; if (r() < V.dodge) a.guard = 12; if (a.guard > 0) return { b:L }; }
+    for (const list of [sim.shots, sim.fans ?? []]) for (const q of list) { if (q.by === me.i || q.wait > 0) continue; const x = me.x - q.x, y = me.y + 2.9 - q.y, z = me.z - q.z, far = Math.hypot(x, y, z), v = Math.hypot(q.vx, q.vy, q.vz) || 1; if (far > 26 || far / v > 13 || (x * q.vx + y * q.vy + z * q.vz) / far / v < .7) continue; const id = q.grp ?? q.id ?? q.h + '' + (q.back ? 1 : 0); if (a.shot === id) continue; a.shot = id; if (r() < V.dodge) { if (q.kind === 'hook' && q.grip || r() < .3 && me.dashes > 0) a.slip = 5; else a.guard = Math.max(a.guard ?? 0, 14); } } // sees a shot coming: blocks it, or steps out of the way
+    if (a.slip > 0) { a.slip--; return { b:a.slip === 4 || a.slip === 3 ? L : 0, world:[-to[1] * a.turn || 1, to[0] * a.turn] }; } if (a.guard > 0 && a.plan !== 'guard' && (sim.shots.length || sim.fans?.length) && me.state === 'free' && me.en > 15) { a.guard--; return { b:L }; } }
+  const side = [-to[1] * a.turn, to[0] * a.turn], wall = sim.boxHit(me.x + to[0] * 2.5, me.y, me.z + to[1] * 2.5);
+  switch (a.plan) {
+    case 'super': b = J | K | L; break;
+    case 'swing': a.big = 0; b = d < CLOSE[me.c] + 1 ? pulse(K) : 0; dir = to; break;
+    case 'big': a.big = 1; b = K; dir = to; break;
+    case 'hit': b = pulse(J); dir = to; break;
+    case 'charge': b = J | K; break;
+    case 'guard': b = L; break;
+    case 'grab': b = K; break;
+    case 'shoot': b = a.hold > 28 && d > 12 ? K : pulse(K, me.c === 2 ? 40 : 12); dir = side; break;
+    case 'dash': dir = to; b = pulse(L, 24); if (d < 13) a.t = 0; break;
+    case 'jump': dir = to; b = pulse(S, 40); break;
+    case 'side': dir = side; break;
+    case 'back': dir = [-to[0], -to[1]]; b = pulse(L, 40); break;
+    default: dir = to;
+  }
+  if ((wall || dy > 6 && flat < 30) && dir) b |= pulse(S, 30);
+  return { b, world:dir };
+}
+function wallward(sim, o) { let best = null, bd = 40; for (const t of sim.towers.values()) { const dx = t.x - o.x, dz = t.z - o.z, d = Math.hypot(dx, dz); if (d > 5 && d < bd && t.h * 2.5 > o.y + 4) { bd = d; best = [dx / d, dz / d]; } } return best; }

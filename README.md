@@ -1,0 +1,89 @@
+# Raze Wars
+
+A 3D arena fighter for the browser: twelve polygon fighters, a wireframe city you can knock down, and impacts that land on a 150 BPM beat. Everything you see and hear is made in code. There are no image, model or audio files.
+
+![SEVER's finishing super](docs/sever.png)
+
+| | |
+|---|---|
+| ![Character select](docs/select.png) | ![A fighter goes through the floor and leaves their outline](docs/buried.png) |
+| ![Two supers meet](docs/clash.png) | ![The title screen](docs/title.png) |
+
+## Play
+
+You need [Node](https://nodejs.org). There is nothing to install: three.js is in `vendor/`.
+
+```
+npm start
+```
+
+On Windows you can also double-click `play.bat`. The game runs at http://localhost:5190.
+
+| | Keyboard | Controller (Xbox names) |
+|---|---|---|
+| Move and aim | W A S D | Left stick or d-pad |
+| Attack | J | X |
+| Weapon or shot, hold for the special | K | Y or B |
+| Shield, or dash with a direction | L | RB or RT |
+| Jump | Space | A |
+| Super, when the bar is full | J K L | LT |
+
+Xbox, PlayStation and Nintendo controllers work, and every fight button can be changed in Controls, Remap. Two people can play on one keyboard or with controllers.
+
+**A first combo:** J, Space, K. It launches them, then fires your special at full power wherever you point. The full list for your fighter is in the pause menu.
+
+## Fighters
+
+| | |
+|---|---|
+| FLARE | Charge blast, and a shield that stores punches and fires them back |
+| RIOT | Missiles and heavy fists |
+| SNARE | Grappling hook, grabs that beat shields |
+| STROBE | Fast, rapid fire, slips behind you |
+| TEMPO | Throws her fans and calls them back, rapid spin |
+| SEVER | One long cut. The damage lands a beat later |
+| TIMBER | Slow and armoured, fells buildings |
+| ECHO | Leaves up to four copies that strike in turn |
+| VAULT | Longest poke, dives from above |
+| WRECK | Ball and chain, owns the space around him |
+| DIRGE | Small, hovering, enormous scythe. Drags you in and steals super |
+| SLAB | Tears pieces out of the city and throws them |
+
+## How it is built
+
+| File | What it holds |
+|---|---|
+| `src/tune.js` | Feel, move and fighter numbers. Start here |
+| `src/sim.js`, `src/weapons.js` | The fight. No graphics and no hidden randomness, so replays are exact |
+| `src/cpu.js` | The computer opponent |
+| `src/view.js` | City, effects and cameras |
+| `src/figure.js`, `src/cast-a.js`, `src/cast-b.js`, `src/looks.js` | Bodies, poses and colours |
+| `src/shows.js`, `src/finale-a.js`, `src/finale-b.js` | Finishing supers. The first four fighters' are in `sim.js` and `view.js` |
+| `src/cutout.js` | The fighter-shaped hole in the floor |
+| `src/music.js`, `src/bands.js` | The track and sound effects. Each fighter has a band, and the track leans toward whoever is winning |
+| `src/screens.js`, `src/roster.js`, `src/panel.js`, `src/hud.js` | Title, character select, victory, menus, and the words that describe each fighter |
+| `src/input.js`, `src/settings.js` | Keyboard, controllers and player settings |
+| `src/debug.js` | Debug panel and `window.dbg` |
+| `tuning.json` | Saved sound mix and feel changes |
+
+## Checks
+
+- `npm test` checks each mechanic.
+- `npm run soak` plays computer against computer looking for crashes.
+- `npm run matchups` plays every fighter against every other and reports win rates.
+
+## Debug tools
+
+Press the backtick key for the panel: jump to any situation, live feel sliders, frame stepping, hit timing against the beat, replays and screenshots. `http://localhost:5190/?scene=finaleSever` opens straight into a scene.
+
+From the browser console: `dbg.scene('crater')`, `dbg.step(20)`, `dbg.state()`, `await dbg.sheet()` (photographs every scene into `shots/`), `dbg.verify()`.
+
+Press Y for the sound mixer: pitch and volume for every fighter. Changes save to `tuning.json`.
+
+## If it runs slowly
+
+The game lowers its resolution by itself to stay at 60fps. On a laptop with two graphics chips, browsers often pick the slower one: in Windows, open Settings, System, Display, Graphics, add your browser, and choose High performance.
+
+## Licence
+
+MIT. three.js is included under its own MIT licence in `vendor/three/LICENSE`.

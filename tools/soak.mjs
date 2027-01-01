@@ -1,0 +1,12 @@
+// node tools/soak.mjs [minutes]  - plays that many minutes of CPU vs CPU (split over 4 seeds) with no graphics: crashes, NaNs, replay exactness, and how a round goes.
+import { Sim } from '../src/sim.js'; import { think } from '../src/cpu.js';
+const mins = +process.argv[2] || 20, run = seed => { const s = new Sim({ seed }), c = {}, states = {}, cost = [], len = [], wins = [0, 0]; let nan = 0, best = 0, live = 0, air = 0, cur = 0; const t0 = performance.now();
+  for (let i = 0; i < mins * 900 && !nan; i++) { const q = performance.now(); s.tick([s.phase === 'fight' ? think(s, s.f[0]) : null]); const ms = performance.now() - q; cost.push(ms); if (s.phase === 'fight') { live++; cur++; }
+    for (const e of s.ev) { c[e.k] = (c[e.k] ?? 0) + 1; if (e.k === 'ko') { len.push(Math.round(cur / 60)); cur = 0; wins[1 - e.on]++; } }
+    for (const f of s.f) { best = Math.max(best, f.combo); states[f.state] = (states[f.state] ?? 0) + 1; if (!f.ground) air += .5; if (![f.x, f.y, f.z, f.vx, f.vy, f.vz, f.hp].every(Number.isFinite)) nan++; } }
+  return { seed, nan, hash:s.hash(), best, cost, ms:Math.round(performance.now() - t0), live, air, len, wins, c, states }; };
+const top = f => Math.max(...all.map((r, i) => f(r, i).reduce((a, b) => Math.max(a, b), 0))).toFixed(2); // a tick's true cost is the lower of two identical runs; the rest is the machine
+const all = [1, 2, 3, 4].map(run), again = [1, 2, 3, 4].map(run), sum = k => all.reduce((a, r) => a + r[k], 0), len = all.flatMap(r => r.len).sort((a, b) => a - b), ev = {}, n = len.length || 1; for (const r of all) for (const k in r.c) ev[k] = (ev[k] ?? 0) + r.c[k];
+console.log('replay exact:', all.every((r, i) => r.hash === again[i].hash), '  NaN:', sum('nan'), '  worst tick:', top((r, i) => r.cost.map((v, j) => Math.min(v, again[i].cost[j]))), 'ms  (single run, with garbage collection pauses:', top(r => r.cost) + ' ms)  best combo:', Math.max(...all.map(r => r.best)));
+console.log(`${len.length} rounds, seconds each: ${len.join(' ')}   median ${len[len.length >> 1]}   wins ${all.map(r => r.wins.join('-')).join(' ')}   airborne ${Math.round(sum('air') / sum('live') * 100)}%`);
+console.log('per round: ' + Object.entries(ev).filter(([k]) => !['fight', 'ko', 'reset'].includes(k)).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${(v / n).toFixed(1)}`).join('  ')); if (process.argv[3]) for (const r of all) console.log(JSON.stringify(r.states));

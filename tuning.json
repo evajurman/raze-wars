@@ -1,0 +1,50 @@
+{
+ "audio": {
+  "all": {
+   "master": 1,
+   "thump": 1
+  },
+  "f": [
+   {
+    "note": 0,
+    "noteVol": 1.1,
+    "bigVol": 1,
+    "shot": 0,
+    "shotVol": 1,
+    "hurt": 0,
+    "hurtVol": 1,
+    "track": 1
+   },
+   {
+    "note": 0,
+    "noteVol": 1,
+    "bigVol": 1,
+    "shot": 0,
+    "shotVol": 1,
+    "hurt": 0,
+    "hurtVol": 1,
+    "track": 1
+   },
+   {
+    "note": 0,
+    "noteVol": 1,
+    "bigVol": 1,
+    "shot": 0,
+    "shotVol": 1,
+    "hurt": 0,
+    "hurtVol": 1,
+    "track": 1
+   },
+   {
+    "note": 0,
+    "noteVol": 1,
+    "bigVol": 1,
+    "shot": 0,
+    "shotVol": 1,
+    "hurt": 0,
+    "hurtVol": 1,
+    "track": 1
+   }
+  ]
+ }
+}
