@@ -1,9 +1,9 @@
 // Player settings. Kept in this browser, separate from tuning.json (which is the game's own balance and mix).
-const BASE = { master:10, music:10, sfx:10, flash:0, shake:0, quality:0, calls:1, rumble:1 };
+const BASE = { master:10, music:10, sfx:10, flash:0, shake:0, quality:0, calls:1, rumble:1, tense:1 };
 export const SET = { ...BASE }; try { const s = JSON.parse(localStorage.razeSet); for (const k in BASE) if (Number.isFinite(s[k])) SET[k] = s[k]; } catch {}
 export const ROWS = [ // k, label, then either steps (a volume bar) or the choices
   ['Sound'], ['master', 'Overall volume', 10], ['music', 'Music', 10], ['sfx', 'Hits and effects', 10], ['mixer', 'Fighter sound mixer', 'open'],
-  ['Picture'], ['full', 'Full screen', ['Off', 'On']], ['quality', 'Sharpness', ['Automatic', 'High', 'Medium', 'Low']], ['flash', 'Heavy hit flashes', ['Full', 'Off']], ['shake', 'Screen shake', ['Full', 'Half', 'Off']], ['calls', 'Hit callouts', ['Off', 'On']],
+  ['Picture'], ['full', 'Full screen', ['Off', 'On']], ['quality', 'Sharpness', ['Automatic', 'High', 'Medium', 'Low']], ['flash', 'Heavy hit flashes', ['Full', 'Off']], ['shake', 'Screen shake', ['Full', 'Half', 'Off']], ['calls', 'Hit callouts', ['Off', 'On']], ['tense', 'Tense endings', ['Off', 'On']],
   ['Controller'], ['buttons', 'Remap buttons', 'open'], ['rumble', 'Rumble', ['Off', 'On']], ['reset', 'Reset settings', 'open'] ];
 // What each controller button does, kept separately for every controller, so two players can each have their own. Buttons are counted by where they sit: 0 bottom, 1 right, 2 left, 3 top, 4 and 5 bumpers, 6 and 7 triggers, 10 and 11 stick clicks.
 export const ACTS = [[8, 'Jump'], [1, 'Attack'], [2, 'Weapon'], [4, 'Shield, dash'], [3, 'Charged smash'], [7, 'Super'], [6, 'Burst'], [0, 'Nothing']], SPOTS = { 0:'Bottom button', 1:'Right button', 2:'Left button', 3:'Top button', 4:'Left bumper', 5:'Right bumper', 6:'Left trigger', 7:'Right trigger', 10:'Left stick click', 11:'Right stick click' };

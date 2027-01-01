@@ -5,6 +5,8 @@ export const FEEL = {
   run:.42, accel:.09, airAccel:.03, jump:.8, gravity:.021, fallMax:.95, dash:1.25, dashFrames:12, kickOut:.8,
   hurlDrag:.991, towerDrag:.86, hurlRadius:3.4, towerDmg:32, craterDmg:36, splatSpeed:.75,
   lightStop:6, heavyStop:18, smashStop:8, damage:.66, comboScale:.9, variety:.24, spiceDmg:7, counterTime:34, energyRegen:.16, syncGive:.09, syncTake:.08, shieldDrain:.3, chaseCost:12,
+  domeHits:4, domeNear:16, floorHits:4, floorNear:7, // how many hard landings in one place break through, and how close together they have to be
+  tenseFrom:380, tenseFull:120, tenseLight:1.2, tenseHeavy:.9, // below this much health hits freeze longer and the music drops out, up to this much extra
   camPitch:.62, camNear:40, camFar:94, camSpread:.95, flashFrames:14,
 };
 // What makes each fighter different. run/dash/jump: speed. punch and shot: damage of each kind. stag: how long a blocked puncher reels (frames). light: how far they get knocked. rec: recovery time. quick: string hits land on every sixteenth instead of every other.

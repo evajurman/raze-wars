@@ -7,10 +7,10 @@ const TAG = { launch:'LAUNCH', counter:'COUNTER', smash:'SMASH', redirect:'CHASE
 const STRING = { l1:1, l2:1, l3:1, launch:1, counter:1, k1:1, k2:1, b1:1, kh:1 }; // presses made during these queue up in order, so a string works at any tapping speed
 const len = Math.hypot, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export class Sim {
-  constructor({ seed = 1, p2 = 'cpu', chars = [0, 1], alts = [0, chars[0] === chars[1] ? 1 : 0], train = false, level = 1, partner = 'stand', shadow = false } = {}) { this.shadow = shadow; this.train = train; this.alts = alts; this.level = level; this.partner = partner; this.seed = seed; this.chars = chars; this.p2 = p2; this.t = 0; this.wins = [0, 0]; this.round = 0; this.rs = seed * 2654435761 >>> 0 || 1; this.nextRound(); }
+  constructor({ seed = 1, p2 = 'cpu', chars = [0, 1], alts = [0, chars[0] === chars[1] ? 1 : 0], train = false, level = 1, partner = 'stand', shadow = false, tense = true } = {}) { this.shadow = shadow; this.tense = tense; this.train = train; this.alts = alts; this.level = level; this.partner = partner; this.seed = seed; this.chars = chars; this.p2 = p2; this.t = 0; this.wins = [0, 0]; this.round = 0; this.rs = seed * 2654435761 >>> 0 || 1; this.nextRound(); }
   rnd() { let t = this.rs += 0x6D2B79F5; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }
   nextRound() {
-    this.round++; this.ev = [{ k:'reset' }]; this.stop = 0; this.yaw = Math.PI / 2; this.cine = false; this.cineT = 0; this.shots = []; this.cuts = []; this.echoes = []; this.fans = []; this.fin = null; this.out = null; this.chunks = []; this.craters = []; this.phase = 'intro'; this.pt = 0; this.timing = [];
+    this.round++; this.ev = [{ k:'reset' }]; this.stop = 0; this.yaw = Math.PI / 2; this.cine = false; this.cineT = 0; this.shots = []; this.cuts = []; this.echoes = []; this.fans = []; this.fin = null; this.out = null; this.chunks = []; this.craters = []; this.cracks = []; this.ring = null; this.phase = 'intro'; this.pt = 0; this.timing = [];
     this.towers = new Map();
     for (let i = -4; i < 4; i++) for (let k = -4; k < 4; k++) { const x = (i + .5) * PITCH, z = (k + .5) * PITCH; if (len(x, z) > RADIUS - 9) continue; const h = 5 + Math.floor(this.rnd() * 9); this.towers.set(i + ',' + k, { id:i + ',' + k, x, z, h, cells:new Uint8Array(N * N * h).fill(1), ver:1, weak:-1, grace:0 }); }
     this.f = [0, 1].map(i => this.fighter(i));
@@ -61,6 +61,12 @@ export class Sim {
   }
   // ---- timing: freezes always end on a sixteenth, which pulls the fight back onto the beat
   freeze(n) { n = Math.round(n); while ((this.t + n) % S16) n++; this.stop = Math.max(this.stop, n); }
+  tension() { // 0 to 1: how close somebody is to losing. Full strength only in a round that could settle the match
+    if (!this.tense || this.train || this.fin || this.phase === 'intro') return 0; const k = this.phase === 'ko' ? 1 : clamp((F.tenseFrom - Math.min(this.f[0].hp, this.f[1].hp)) / (F.tenseFrom - F.tenseFull), 0, 1); return Math.max(...this.wins) >= (this.phase === 'ko' ? 2 : 1) ? k : k * .6;
+  }
+  slam(n, v, big = 0) { // the freeze on a hit. Near the end it holds longer, and everything but the hit goes quiet
+    const k = this.tension(); this.freeze(n * (1 + k * (big ? F.tenseHeavy : F.tenseLight)) + (n < 1 ? k * 6 : 0)); if (k > .08) this.emit('hush', { x:v.x, y:v.y + MID, z:v.z, on:v.i, much:k, n:this.stop, big });
+  }
   // ---- damage
   damage(a, v, d, en = 6, kind = 'env', tag = null) { // kind: punch, shot or env. tag: each different one in a combo is worth more
     if (!v.combo) { v.comboDmg = 0; v.wear = 0; v.vary = []; a.chases = 0; a.launched = false; } v.combo++; v.wear += kind === 'shot' && d < 15 ? .45 : 1; if (tag && !v.vary.includes(tag)) { v.vary.push(tag); d += F.spiceDmg * v.vary.length; this.emit('spice', { by:a.i, on:v.i, tag, n:v.vary.length, x:v.x, y:v.y + MID, z:v.z }); }
@@ -92,8 +98,8 @@ export class Sim {
     }
     if (v.armor > 0 && !m.hurl && !opt.force && this.phase === 'fight') { v.armor--; this.damage(a, v, m.dmg * .6, 6, m.kind ?? 'punch'); this.emit('block', at); this.freeze(5); if (this.phase === 'fight') return 'hit'; }
     const big = !!m.hurl; this.damage(a, v, m.dmg * (opt.mul ?? 1), 6, m.kind ?? 'punch', m.tag ?? TAG[a.state === 'atk' ? a.mid : ''] ?? null); if (a.mid === 'counter') a.launched = true; this.timing.push({ t:this.t, off:(this.t + 3) % S16 - 3 }); if (this.timing.length > 24) this.timing.shift();
-    if (big) { const d = this.aim(a, v); this.hurl(v, ...d, m.hurl * (opt.mul ?? 1) * (this.phase === 'ko' ? 1.35 : 1)); const c = [v.x, v.y + MID, v.z], tw = this.blocked(...c, c[0] + d[0] * 44, c[1] + d[1] * 44, c[2] + d[2] * 44); v.smashing = !!tw || d[1] < -.6; this.emit('heavy', { ...at, dx:d[0], dy:d[1], dz:d[2], pow:m.hurl * (opt.mul ?? 1) }); this.freeze(F.heavyStop); }
-    else { this.set(v, 'hit'); v.stun = Math.max(20, m.stun - Math.max(0, v.combo - 5) * 3); const push = m.pull ? -m.pull : .1; v.vx = a.fx * push; v.vz = a.fz * push; v.vy = m.lift ?? (m.pull ? .12 : .02); v.ground = false; this.emit('light', { ...at, n:v.combo, lift:m.lift }); if (!(this.st(a).quick && (a.mid === 'l1' || a.mid === 'l2'))) this.freeze(F.lightStop - 1); }
+    if (big) { const d = this.aim(a, v); this.hurl(v, ...d, m.hurl * (opt.mul ?? 1) * (this.phase === 'ko' ? 1.35 : 1)); const c = [v.x, v.y + MID, v.z], tw = this.blocked(...c, c[0] + d[0] * 44, c[1] + d[1] * 44, c[2] + d[2] * 44); v.smashing = !!tw || d[1] < -.6; this.emit('heavy', { ...at, dx:d[0], dy:d[1], dz:d[2], pow:m.hurl * (opt.mul ?? 1) }); this.slam(F.heavyStop, v, 1); }
+    else { this.set(v, 'hit'); v.stun = Math.max(20, m.stun - Math.max(0, v.combo - 5) * 3); const push = m.pull ? -m.pull : .1; v.vx = a.fx * push; v.vz = a.fz * push; v.vy = m.lift ?? (m.pull ? .12 : .02); v.ground = false; this.emit('light', { ...at, n:v.combo, lift:m.lift }); const quick = this.st(a).quick && (a.mid === 'l1' || a.mid === 'l2'); if (!quick || this.tension() > .5) this.slam(quick ? 0 : F.lightStop - 1, v); }
     return 'hit';
   }
   aim(a, v) { // finishers go where you hold; hold nothing in the air and they go straight down
@@ -216,7 +222,7 @@ export class Sim {
   shotHit(s, o) { // a charged shot connects
     const a = this.f[s.by], v = len(s.vx, s.vy, s.vz) || 1, at = { x:s.x, y:s.y, z:s.z, by:s.by, on:o.i }, alone = s.grp == null || !this.shots.some(q => q !== s && q.grp === s.grp && !q.gone); s.gone = true; if (this.phase !== 'fight') return; this.damage(a, o, s.dmg, s.bolt ? 1 : 6, 'shot', s.kind === 'blast' && s.dmg < 40 ? null : 'SHOT');
     const pow = this.phase === 'ko' ? Math.max(2, s.hurl ?? 0) : s.kind === 'blast' ? s.hurl : alone && o.combo > 3 ? s.last : 0; if (!pow) { this.set(o, 'hit'); o.stun = s.kind === 'blast' ? 26 : 24; o.vx = s.vx / v * .12; o.vz = s.vz / v * .12; o.vy = .03; o.ground = false; this.emit('light', { ...at, n:o.combo, missile:s.kind === 'missile' ? 1 : 0, shot:s.kind === 'missile' ? 1 : 0 }); if (s.kind === 'blast') this.freeze(5); return; }
-    const d = s.dir ?? (s.kind === 'missile' ? (() => { const dx = o.x - a.x, dz = o.z - a.z, m = len(dx, dz) || 1; return [dx / m, .08, dz / m]; })() : [s.vx / v, clamp(s.vy / v, s.vy / v < -.5 ? -1 : .04, .3), s.vz / v]); this.hurl(o, ...d, pow * (this.phase === 'ko' ? 1.3 : 1)); const c = [o.x, o.y + MID, o.z]; o.smashing = !!this.blocked(...c, c[0] + d[0] * 44, c[1] + d[1] * 44, c[2] + d[2] * 44); this.emit('heavy', { ...at, dx:d[0], dy:d[1], dz:d[2], pow, blast:s.kind === 'blast' ? s.r : 0 }); this.freeze(F.heavyStop);
+    const d = s.dir ?? (s.kind === 'missile' ? (() => { const dx = o.x - a.x, dz = o.z - a.z, m = len(dx, dz) || 1; return [dx / m, .08, dz / m]; })() : [s.vx / v, clamp(s.vy / v, s.vy / v < -.5 ? -1 : .04, .3), s.vz / v]); this.hurl(o, ...d, pow * (this.phase === 'ko' ? 1.3 : 1)); const c = [o.x, o.y + MID, o.z]; o.smashing = !!this.blocked(...c, c[0] + d[0] * 44, c[1] + d[1] * 44, c[2] + d[2] * 44); this.emit('heavy', { ...at, dx:d[0], dy:d[1], dz:d[2], pow, blast:s.kind === 'blast' ? s.r : 0 }); this.slam(F.heavyStop, o, 1);
   }
   breakOut(f, cost) { if (this.near(f, K, L) && this.foe(f).state !== 'flurry' && !f.quake && f.en >= cost && this.phase === 'fight') { f.en -= cost; f.buf = {}; f.tap = {}; this.burst(f); return true; } return false; }
   attack(f, o) {
@@ -240,6 +246,11 @@ export class Sim {
     }
     if (f.f >= m.s + m.a + m.r * this.st(f).rec) { const mid = f.mid; f.str = f.done && f.landed === 'hit' && STRING[mid] ? { mid, until:this.t + 20 } : null; this.set(f, 'free'); } return f.done ? 0 : F.gravity * (f.air < 3 ? .6 : 1);
   }
+  // ---- break the same bit of dome or floor often enough and whoever you broke it with goes through it, however much health they have left
+  crack(kind, x, y, z, f) { // true when it gives way. Cracks last until the end of the round, like the rest of the city
+    const sky = kind === 'sky', near = sky ? F.domeNear : F.floorNear; let q = this.cracks.find(c => c.kind === kind && len(c.x - x, sky ? c.y - y : 0, c.z - z) < near); if (!q) this.cracks.push(q = { id:this.cracks.length + 1, kind, x, y, z, n:0 }); q.n++; const left = (sky ? F.domeHits : F.floorHits) - q.n; this.emit('crack', { ...q, left, on:f.i, by:1 - f.i }); return left <= 0;
+  }
+  ringOut(f, kind) { const o = this.foe(f); this.ring = kind; f.hp = 0; f.floor = 0; this.phase = 'ko'; this.pt = 0; this.winner = o.i; this.wins[o.i]++; this.emit('ko', { x:f.x, y:f.y + MID, z:f.z, on:f.i, ring:kind }); }
   // ---- how a round ends when the last hit sends them flying: down through the floor, or out through the dome
   eject(f) { const h = len(f.vx, f.vz), o = this.foe(f), dx = h > .2 ? f.vx / h : o.fx, dz = h > .2 ? f.vz / h : o.fz; this.out = { kind:'sky', on:f.i, by:o.i, t:0, dx, dz, hit:null }; f.vx = dx * 2.5; f.vz = dz * 2.5; f.vy = .9; f.through = []; f.inv = 0; this.emit('eject', { x:f.x, y:f.y + MID, z:f.z, dx, dy:.3, dz, on:f.i, by:o.i }); }
   bury(f) {
@@ -266,15 +277,15 @@ export class Sim {
         if (near) {
           if (!f.through.includes(t.id)) {
             if (sp < F.splatSpeed) { this.carve(f.x + f.vx * u, cy, f.z + f.vz * u, 2.6, f.vx, 0, f.vz); this.emit('splat', { x:f.x, y:cy, z:f.z }); this.set(f, 'hit'); f.stun = 26; f.vx *= -.15; f.vz *= -.15; f.vy = 0; this.touch(t, f.vx, f.vz); return; }
-            f.through.push(t.id); const had = t.weak >= 0 && this.t > t.grace; this.damage(o, f, F.towerDmg, 6, 'env', 'WALL'); this.emit('smash', { on:f.i, x:f.x, y:cy, z:f.z, dx:f.vx / sp, dy:f.vy / sp, dz:f.vz / sp, sp, n:f.through.length }); this.freeze(F.smashStop); f.vx *= F.towerDrag; f.vy *= Math.abs(f.vy) > .8 ? .95 : F.towerDrag; f.vz *= F.towerDrag;
+            f.through.push(t.id); const had = t.weak >= 0 && this.t > t.grace; this.damage(o, f, F.towerDmg, 6, 'env', 'WALL'); this.emit('smash', { on:f.i, x:f.x, y:cy, z:f.z, dx:f.vx / sp, dy:f.vy / sp, dz:f.vz / sp, sp, n:f.through.length }); this.slam(F.smashStop, f, 1); f.vx *= F.towerDrag; f.vy *= Math.abs(f.vy) > .8 ? .95 : F.towerDrag; f.vz *= F.towerDrag;
             if (had) { this.carve(f.x, cy, f.z, F.hurlRadius, f.vx, f.vy, f.vz); if (t.weak >= 0) this.topple(t, f.vx, f.vz, 6); }
           }
           this.carve(f.x + f.vx * u * .5, cy + f.vy * u * .5, f.z + f.vz * u * .5, F.hurlRadius, f.vx, f.vy, f.vz); t.grace = this.t + 26;
         } }
       const gh = this.groundH(f.x, f.z); if (f.y <= gh) { f.y = gh;
-        if (f.vy < -.55) { const big = f.quake; const p = Math.abs(f.vy); this.damage(o, f, F.craterDmg, 6, 'env', 'CRATER'); this.crater(f.x, f.z, (big ? 15 : 6.5) + p * 1.6, (big ? 3.6 : 1.7) + p * .35); this.freeze(big ? 24 : 12); if (big) for (const t of this.towers.values()) if (len(t.x - f.x, t.z - f.z) < 30) { for (let a = 0; a < 3; a++) this.carve(t.x + (this.rnd() - .5) * 8, C * (1.5 + a), t.z + (this.rnd() - .5) * 8, 3.4, t.x - f.x, 1, t.z - f.z); if (t.weak >= 0) this.topple(t, t.x - f.x, t.z - f.z, 8 + this.rnd() * 20 | 0); } f.quake = false; if (this.phase === 'ko' && f.hp <= 0) { this.craters.at(-1).r += 5; f.y = this.groundH(f.x, f.z); return this.bury(f); } this.set(f, 'down'); f.y = this.groundH(f.x, f.z); f.ground = true; f.vx = f.vy = f.vz = 0; return; }
+        if (f.vy < -.55) { const big = f.quake; const p = Math.abs(f.vy); this.damage(o, f, F.craterDmg, 6, 'env', 'CRATER'); this.crater(f.x, f.z, (big ? 15 : 6.5) + p * 1.6, (big ? 3.6 : 1.7) + p * .35); const through = this.phase === 'fight' && this.crack('earth', f.x, f.y, f.z, f); this.slam(big ? 24 : 12, f, 1); if (big) for (const t of this.towers.values()) if (len(t.x - f.x, t.z - f.z) < 30) { for (let a = 0; a < 3; a++) this.carve(t.x + (this.rnd() - .5) * 8, C * (1.5 + a), t.z + (this.rnd() - .5) * 8, 3.4, t.x - f.x, 1, t.z - f.z); if (t.weak >= 0) this.topple(t, t.x - f.x, t.z - f.z, 8 + this.rnd() * 20 | 0); } f.quake = false; if (through) this.ringOut(f, 'earth'); if (this.phase === 'ko' && f.hp <= 0) { this.craters.at(-1).r += 5; f.y = this.groundH(f.x, f.z); return this.bury(f); } this.set(f, 'down'); f.y = this.groundH(f.x, f.z); f.ground = true; f.vx = f.vy = f.vz = 0; return; }
         f.vy = Math.abs(f.vy) * .25; f.vx *= .96; f.vz *= .96; if (f.f % 3 === 0) this.emit('skid', { x:f.x, y:gh, z:f.z }); }
-      const r = len(f.x, f.z); if (r > RADIUS - 1.5) { const nx = f.x / r, nz = f.z / r, d = f.vx * nx + f.vz * nz; f.x = nx * (RADIUS - 1.6); f.z = nz * (RADIUS - 1.6); if (d > .4) { this.damage(o, f, 20); this.emit('barrier', { x:f.x, y:cy, z:f.z, hard:1 }); this.freeze(8); f.vx = (f.vx - 2 * d * nx) * .55; f.vz = (f.vz - 2 * d * nz) * .55; f.through = []; } }
+      const r = len(f.x, f.z); if (r > RADIUS - 1.5) { const nx = f.x / r, nz = f.z / r, d = f.vx * nx + f.vz * nz; f.x = nx * (RADIUS - 1.6); f.z = nz * (RADIUS - 1.6); if (d > .4) { this.damage(o, f, 20); this.emit('barrier', { x:f.x, y:cy, z:f.z, hard:1 }); const through = this.phase === 'fight' && f.broke !== f.t0 && this.crack('sky', f.x, cy, f.z, f); f.broke = f.t0; if (through) { this.ringOut(f, 'sky'); f.vx = nx * 2; f.vz = nz * 2; this.eject(f); this.freeze(20); return; } this.slam(8, f, 1); f.vx = (f.vx - 2 * d * nx) * .55; f.vz = (f.vz - 2 * d * nz) * .55; f.through = []; } }
     }
     f.vx *= F.hurlDrag; f.vz *= F.hurlDrag; if (f.vy > 0) f.vy *= .975; if (f.vy > -1) f.vy -= .008; if (len(f.vx, f.vy, f.vz) < .5) { this.set(f, 'free'); f.ground = f.y <= this.groundH(f.x, f.z) + .01; }
   }

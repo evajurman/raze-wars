@@ -34,6 +34,14 @@ Xbox, PlayStation and Nintendo controllers work, and every fight button can be c
 
 **A first combo:** J, Space, K. It launches them, then fires your special at full power wherever you point. The full list for your fighter is in the pause menu.
 
+### Ring outs
+
+The dome and the floor remember where people land. Four hard landings in one place break through, and whoever goes through loses the round, however much health they have left. Cracks get longer and brighter each time, and glow orange when the next one will do it. They last until the end of the round.
+
+### Tense endings
+
+When somebody is low on health, hits freeze for longer, the camera leans in and the music stops dead until the next beat after the hit. Turn it off in Settings.
+
 ### Arcade
 
 Pick a fighter and a difficulty, then beat six random rivals who get harder as you go. On Normal and Hard the last match is against a dark version of yourself, a little faster and stronger. If you lose, you can continue from the same match.
@@ -64,6 +72,7 @@ Pick a fighter and a difficulty, then beat six random rivals who get harder as y
 | `src/cpu.js` | The computer opponent |
 | `src/view.js` | City, effects and cameras |
 | `src/figure.js`, `src/cast-a.js`, `src/cast-b.js`, `src/looks.js` | Bodies, poses and colours |
+| `src/cracks.js` | Cracks in the dome and the floor |
 | `src/run.js`, `src/arcade.js`, `src/aura.js` | Arcade mode: who you meet and how hard they fight, its screens, and the dark aura |
 | `src/shows.js`, `src/finale-a.js`, `src/finale-b.js` | Finishing supers. The first four fighters' are in `sim.js` and `view.js` |
 | `src/music.js`, `src/bands.js` | The track and sound effects. Each fighter has a band, and the track leans toward whoever is winning |

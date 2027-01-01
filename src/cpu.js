@@ -1,4 +1,4 @@
-import { WIELD } from './weapons.js';
+import { WIELD } from './weapons.js'; import { FEEL } from './tune.js';
 // A sparring partner. Uses only sim.rnd(), so replays stay exact.
 const J = 1, K = 2, L = 4, S = 8;
 // guard: chance to block a punch it sees coming, plus wary for every time you opened it up the same way. counter: answers a blocked punch. react: frames before it does.
@@ -64,4 +64,5 @@ export function think(sim, me) {
   if ((wall || dy > 6 && flat < 30) && dir) b |= pulse(S, 30);
   return { b, world:dir };
 }
-function wallward(sim, o) { let best = null, bd = 40; for (const t of sim.towers.values()) { const dx = t.x - o.x, dz = t.z - o.z, d = Math.hypot(dx, dz); if (d > 5 && d < bd && t.h * 2.5 > o.y + 4) { bd = d; best = [dx / d, dz / d]; } } return best; }
+function wallward(sim, o) { if ((sim.level ?? 1) >= 1) for (const c of sim.cracks) if (c.kind === 'sky' && c.n >= FEEL.domeHits - 1) { const dx = c.x - o.x, dz = c.z - o.z, d = Math.hypot(dx, dz); if (d < 42 && d > .5) return [dx / d, dz / d]; } // a dome about to break is worth more than any building
+  let best = null, bd = 40; for (const t of sim.towers.values()) { const dx = t.x - o.x, dz = t.z - o.z, d = Math.hypot(dx, dz); if (d > 5 && d < bd && t.h * 2.5 > o.y + 4) { bd = d; best = [dx / d, dz / d]; } } return best; }
