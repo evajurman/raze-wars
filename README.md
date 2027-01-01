@@ -34,6 +34,15 @@ Xbox, PlayStation and Nintendo controllers work, and every fight button can be c
 
 **A first combo:** J, Space, K. It launches them, then fires your special at full power wherever you point. The full list for your fighter is in the pause menu.
 
+### Defending
+
+Attacks come in two kinds. Most can be blocked or parried. A few flash red first, and those go through a held shield.
+
+- **Dash parry:** dash toward them (L + direction) just before a punch, a tapped weapon or a shot lands. It knocks that one hit away, they stagger, and you can attack straight out of it. It works if you have not dashed in the last half second, and never on a move that flashed.
+- **Step aside:** when something flashes, dash to the side. You have about a third of a second. TIMBER, SEVER, DIRGE and SNARE have one each, and everybody's smash does it too.
+- **Shield:** hold L standing still, or keep holding L after a dash to slide into one. Raise it in the 9 frames before a hit for a perfect shield, which stops everything except SNARE's grab.
+- **Burst:** K + L gets you out of a combo for 60 energy.
+
 ### Ring outs
 
 The dome and the floor remember where people land. Four hard landings in one place break through, and whoever goes through loses the round, however much health they have left. Cracks get longer and brighter each time, and glow orange when the next one will do it. They last until the end of the round.
@@ -46,13 +55,13 @@ When a fighter low on health is hit, the hit freezes for longer, the camera lean
 
 Pick a fighter and a difficulty, then beat six random rivals who get harder as you go. There is a bonus stage after every second fight:
 
-- **City race:** reach the gate before time runs out. Buildings come down across the street, and the clocks, on side streets and up on roofs, give you more time. No fighting.
+- **City race:** reach the gate before time runs out. Broken walls block the streets, so you have to jump, and buildings come down across them. Most clocks are on top of the walls and up on the roofs. No fighting.
 - **Target break:** ten targets around the arena, in the same places every time.
 - **The monolith:** break its glowing points while it shoots back. Each one drives it further into the ground, until the crystal on top is in reach.
 
 On Normal and Hard the last match is against a dark version of yourself, a little faster and stronger. If you lose, or run out of time, you can continue from the same place.
 
-To jump straight to one while testing: `?stage=race`, `?stage=targets` or `?stage=boss`, with `&c=0` to `11` for the fighter and `&tier=0` to `2` for the difficulty.
+To jump straight to one, use the debugger (below).
 
 ## Fighters
 
@@ -87,22 +96,34 @@ To jump straight to one while testing: `?stage=race`, `?stage=targets` or `?stag
 | `src/music.js`, `src/bands.js` | The track and sound effects. Each fighter has a band, and the track leans toward whoever is winning |
 | `src/screens.js`, `src/roster.js`, `src/panel.js`, `src/hud.js` | Title, character select, victory, menus, and the words that describe each fighter |
 | `src/input.js`, `src/settings.js` | Keyboard, controllers and player settings |
-| `src/debug.js` | Debug panel and `window.dbg` |
+| `src/debug.js`, `debug.css`, `src/scenes.js` | The debugger, and the situations it can jump into |
+| `src/bots.js` | Simple test players for the bonus stages |
 | `tuning.json` | Saved sound mix and feel changes |
 
 ## Checks
 
 - `npm test` checks each mechanic.
 - `npm run soak` plays computer against computer looking for crashes.
-- `npm run matchups` plays every fighter against every other at Normal and reports win rates. Add a level to try another: `node tools/matchups.mjs 60 2` is Hard, 0 is Easy.
+- `npm run matchups` plays every fighter against every other at all three levels and prints who beats whom, plus anything that went wrong. `node tools/matchups.mjs 60 hard` is more rounds of just one level.
+- `npm run frames` measures every move: how long it takes to land, whether it flashes, and whether a shield, a perfect shield and a parry stop it. Add a name for one fighter: `node tools/frames.mjs sever`.
+- `npm run stats` counts what happens in a round (shields, parries, bursts, supers) and where each fighter's damage comes from. `node tools/stats.mjs hard`.
+- `npm run stages` sends simple test players through every bonus stage, to see whether a lazy way through works.
+- `node tools/trace.mjs dirge riot 5 normal` writes out one fight line by line. The last numbers of a problem from `matchups` go straight in here.
 
 ## Debug tools
 
-Press the backtick key for the panel: jump to any situation, live feel sliders, frame stepping, hit timing against the beat, replays and screenshots. `http://localhost:5190/?scene=finaleSever` opens straight into a scene.
+Press the backtick key at any time, even on a menu.
 
-From the browser console: `dbg.scene('crater')`, `dbg.step(20)`, `dbg.state()`, `await dbg.sheet()` (photographs every scene into `shots/`), `dbg.verify()`.
+- **Jump to:** pick both fighters and a difficulty, then go to any fight, bonus stage or screen. Below that: low health, a full super, a cracked dome, win or lose now.
+- **Live:** what both fighters are doing, which buttons are down, and a list of recent moves with how many frames each took and whether it hit, was blocked or was parried.
+- **Feel:** every number that decides how the game feels, live.
+- **Scenes:** staged situations, and photographs of all of them. **Replays:** watch, save and check a round.
 
-Press Y for the sound mixer: pitch and volume for every fighter. On your own machine changes save to `tuning.json`; on the website they stay in your browser.
+Keys: P pause, N one frame, G slow, B hit boxes, U autoplay (the computer plays for you, in the bonus stages too).
+
+A link can open straight into something: `http://localhost:5190/?go=race&c=strobe&tier=hard`. `go` is one of fight, dark, practice, versus, race, targets, boss, title, select, arcade, won, over, victory. `vs` picks the opponent, and `&debug` opens the panel. `?scene=finaleSever` opens a scene.
+
+From the browser console: `dbg.go('boss', { c:'wreck', tier:'easy' })`, `dbg.step(20)`, `dbg.skip(300)`, `dbg.auto = true`, `dbg.state()`, `dbg.log`, `await dbg.sheet()`, `dbg.verify()`.
 
 ## If it runs slowly
 

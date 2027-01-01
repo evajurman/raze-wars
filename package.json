@@ -8,7 +8,11 @@
     "start": "node serve.mjs --open",
     "test": "node tools/scenarios.mjs",
     "soak": "node tools/soak.mjs 20",
-    "matchups": "node tools/matchups.mjs 60"
+    "matchups": "node tools/matchups.mjs 60",
+    "frames": "node tools/frames.mjs",
+    "stats": "node tools/stats.mjs",
+    "stages": "node tools/stages.mjs",
+    "trace": "node tools/trace.mjs"
   },
   "license": "MIT"
 }

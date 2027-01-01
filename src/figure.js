@@ -283,7 +283,7 @@ export class Figure {
   draw(f, sim, wire) {
     const g = this.root, hurt = f.state === 'hit' || f.state === 'hurled', shake = sim.stop > 0 && hurt ? (sim.stop % 4 < 2 ? .28 : -.28) : 0; g.visible = !f.gone && !(f.state === 'chase' && f.f > 2 && f.f < 11);
     this.orient(f, sim); g.quaternion.copy(this.q); g.position.set(f.x + shake, f.y + 2.85 * this.sz / SZ, f.z - shake);
-    const blink = f.inv && !wire && sim.t % 6 < 3; this.body.color.setScalar(wire ? 0 : 1); this.body.emissive.setScalar(wire ? 0 : blink ? 9 : 1); this.line.color.set(wire ? this.col.wire : this.col.edge).multiplyScalar(wire ? 1 : .8); this.line.linewidth = wire ? 1.8 : 1; for (const m of this.wl ?? []) m.resolution.copy(this.line.resolution);
+    const blink = f.inv && !wire && sim.t % 6 < 3, hot = !wire && (f.state === 'tell' || f.state === 'atk' && f.m?.hot && !f.done && f.f < f.m.s); this.body.color.setScalar(wire ? 0 : 1); if (hot) this.body.emissive.setScalar(sim.t % 6 < 3 ? 7 : .6); else this.body.emissive.setScalar(wire ? 0 : blink ? 9 : 1); // red and white: this one goes through a held shield this.line.color.set(wire ? this.col.wire : this.col.edge).multiplyScalar(wire ? 1 : .8); this.line.linewidth = wire ? 1.8 : hot ? 3.4 : 1; if (hot) this.line.color.set(sim.t % 6 < 3 ? 0xffffff : 0xff2a1a).multiplyScalar(1.6); for (const m of this.wl ?? []) m.resolution.copy(this.line.resolution);
     QI.copy(this.q).invert(); const low = f.ground || f.state === 'down' ? FLOOR : -9;
     for (const t of this.tails) {
       const o = t.m; if (t.from) o.position.copy(t.from.tip); else o.position.copy(t.at).applyQuaternion(this.m[t.on].quaternion).add(this.m[t.on].position);

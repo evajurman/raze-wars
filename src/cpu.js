@@ -2,11 +2,12 @@ import { WIELD, WEAPON } from './weapons.js'; import { FEEL } from './tune.js';
 // A sparring partner. Uses only sim.rnd(), so replays stay exact.
 const J = 1, K = 2, L = 4, S = 8;
 // guard: chance to block a punch it sees coming, plus wary for every time you opened it up the same way. counter: answers a blocked punch. react: frames before it does.
+// perfect: times a shield against a move that flashes. parry: dashes into a hit it sees coming.
 // cont: keeps a combo going. lift, kfin, chase: spends the fancy ingredients. crack: breaks a shield instead of punching it. busy: how often it starts something.
 export const LEVELS = [
-  { name:'EASY', guard:.0, wary:.012, counter:.2, react:20, cont:.4, lift:.2, kfin:.1, chase:.04, crack:.15, busy:.42, perfect:0, dodge:0 },
-  { name:'NORMAL', guard:.05, wary:.07, counter:.5, react:16, cont:.64, lift:.45, kfin:.3, chase:.3, crack:.5, busy:1, perfect:.2, dodge:.35 },
-  { name:'HARD', guard:.4, wary:.12, counter:.97, react:7, cont:.94, lift:.75, kfin:.5, chase:.85, crack:.9, busy:1.35, perfect:.5, dodge:.85 },
+  { name:'EASY', guard:.0, wary:.012, counter:.2, react:20, cont:.4, lift:.2, kfin:.1, chase:.04, crack:.15, busy:.42, perfect:0, parry:.05, dodge:0 },
+  { name:'NORMAL', guard:.05, wary:.07, counter:.5, react:16, cont:.64, lift:.45, kfin:.3, chase:.3, crack:.5, busy:1, perfect:.2, parry:.26, dodge:.35 },
+  { name:'HARD', guard:.4, wary:.12, counter:.97, react:7, cont:.94, lift:.75, kfin:.5, chase:.85, crack:.9, busy:1.35, perfect:.45, parry:.6, dodge:.85 },
 ];
 const mixed = new Map(); // a level between two of the above: 1.5 is halfway from NORMAL to HARD. Arcade mode climbs in small steps
 const skill = l => { l = Math.max(0, Math.min(2, l)); if (LEVELS[l]) return LEVELS[l]; let q = mixed.get(l); if (!q) { const a = LEVELS[Math.floor(l)], b = LEVELS[Math.ceil(l)], u = l % 1; mixed.set(l, q = Object.fromEntries(Object.keys(a).map(k => [k, k === 'name' ? a[k] : a[k] + (b[k] - a[k]) * u]))); } return q; };
@@ -18,7 +19,7 @@ const CLOSE = [0, 0, 0, 0, 24, 11, 9, 7, 12, 11, 11, 8]; // how near each melee 
 function wield(sim, me, o, d, to) { // letting go of a held weapon move at a sensible moment
   const a = me.ai, V = skill(me.lv ?? sim.level ?? 1), out = sim.boxHit; switch (me.state) {
     case 'poise': return { b:a.big ? K : 0, world:to }; case 'spin': return { b:me.f < 26 + (a.hold ?? 20) * 1.6 && d < 20 ? K : 0, world:to };
-    case 'sheathe': return { b:me.f < 14 + (a.hold ?? 20) && !(o.state === 'recoil' || o.state === 'stagger') && d > 6 ? K : 0 }; case 'raise': return { b:me.f < 12 || d > 9 && me.f < 70 ? K : 0, world:to }; case 'reapw': { const R = 8 + Math.min(1, me.charge / 40) * 14; return { b:me.f < 8 || d > R - 2 && me.f < 60 ? K : 0, world:to }; } case 'vanish': return { b:me.lock < 1 + (a.hold ?? 20) / 14 ? K : 0 };
+    case 'sheathe': return { b:me.f < 14 + (a.hold ?? 20) && !(o.state === 'recoil' || o.state === 'stagger') && d > 6 ? K : 0 }; case 'raise': return { b:me.f < 12 || d > 9 && me.f < 70 ? K : 0, world:to }; case 'reapw': { const R = 8 + Math.min(1, me.charge / 40) * 14; return { b:me.f < 8 || d > R - 6 && me.f < 60 ? K : 0, world:to }; } case 'vanish': return { b:me.lock < 1 + (a.hold ?? 20) / 14 ? K : 0 };
     case 'plant': return { b:me.f < 6 + (a.hold ?? 20) * .6 ? K : 0 }; case 'soar': return { b:me.f > 14 && sim.t % 8 < 4 ? K : 0, world:to }; case 'windup': return { b:me.f < 20 + (a.hold ?? 20) * 2 && !(d < 13 && d > 7 && me.f > 22) ? K : 0, world:d > 8 ? to : null }; case 'toss': return { b:0, world:wallward(sim, o) }; default: return { b:0 }; }
 }
 export function pace(sim, me) { // before the bell: circles you, keeping its distance
@@ -34,7 +35,7 @@ export function think(sim, me) {
   if (me.c > 3 && WIELD.includes(me.state)) return wield(sim, me, o, d, to);
   if (me.state === 'atk') { if (me.done && me.landed === 'hit') { if (a.seen !== o.combo) { a.seen = o.combo; a.cont = r() < V.cont; a.kfin = r() < V.kfin; a.up = r() < V.lift; } if (!a.cont) return { b:0 }; a.fin ??= [Math.cos(r() * 6.28), Math.sin(r() * 6.28)]; if (me.c > 3 && (me.mid === 'k1' || me.mid === 'k2' || me.mid === 'b1' || me.mid === 'kh')) return { b:pulse(a.kfin || me.mid === 'k1' ? K : a.up ? S : J, 6), world:wallward(sim, o) }; if (a.kfin && (me.mid === 'l3' || me.mid === 'launch' || me.mid === 'counter')) return { b:pulse(K, 6), world:a.t % 2 ? wallward(sim, o) : null }; b = me.mid === 'l2' && !me.launched && a.up ? pulse(S) : pulse(J); dir = me.mid === 'l3' || me.mid === 'heavy' ? (a.t % 3 ? wallward(sim, o) ?? a.fin : null) : null; } else a.fin = null; return { b, world:dir }; }
   if (me.state === 'aimshot') return { b:me.charge < (a.hold ?? 30) + 6 && d > 9 ? K : 0, world:[-to[1] * (a.turn ?? 1), to[0] * (a.turn ?? 1)] };
-  if (['hook', 'reel', 'reeled', 'swung', 'zip'].includes(me.state)) return { b:0 }; if (me.state === 'swing') return { b:0, world:wallward(sim, o) };
+  if (['hook', 'reel', 'reeled', 'swung', 'zip', 'tell'].includes(me.state)) return { b:0 }; if (me.state === 'swing') return { b:0, world:wallward(sim, o) };
   if (me.state === 'rapid') return { b:me.f < (a.hold ?? 30) * 1.6 && d > 7 ? K : 0, world:[-to[1] * (a.turn ?? 1), to[0] * (a.turn ?? 1)] };
   if (me.state === 'finshot' || me.state === 'recoil') return { b:0 };
   if (me.state === 'charge') return { b:me.charge < (a.hold ?? 24) ? J | K : 0, world:wallward(sim, o) };
@@ -42,14 +43,17 @@ export function think(sim, me) {
   if (me.ctr >= sim.t && (me.state === 'shield' || me.state === 'free')) { if (a.seenCtr !== me.ctr) { a.seenCtr = me.ctr; a.answer = r() < V.counter ? sim.t + V.react : 1e9; } if (sim.t >= a.answer) return { b:L | pulse(J, 6) }; a.wary = Math.max(0, (a.wary ?? 0) - .004); return { b:L }; }
   if (me.state === 'shield') { if (o.state === 'stagger') { a.plan = 'hit'; a.t = 24; return { b:0 }; } if (a.guard-- > 0) return { b:L }; a.t = 0; if (a.plan === 'guard') a.plan = 'side'; return { b:0 }; }
   if (--a.t <= 0 || a.plan == null) { a.t = (14 + r() * 30) / V.busy | 0; const q = r(); a.plan = o.inv || o.state === 'down' ? 'back' : me.sync >= 100 && d < 34 && q < (me.final ? .7 : .35) ? 'super' : d < 13 ? (me.c > 3 && r() < .37 * V.busy ? r() < .62 ? 'swing' : 'big' : q < .36 * V.busy ? 'hit' : q < .36 * V.busy + .1 ? 'charge' : q < .64 ? 'side' : q < .84 ? 'back' : 'guard') : d < 34 ? (q < .22 ? 'near' : q < .36 ? 'dash' : q < .58 ? me.c === 4 ? 'swing' : me.c > 3 ? r() < (me.c === 11 ? .55 * Math.min(1, V.busy ** 2) : .55) ? 'big' : 'dash' : 'shoot' : q < .74 ? 'jump' : 'side') : (q < .4 ? 'near' : q < .65 ? 'dash' : q < .85 ? 'jump' : me.c > 3 ? me.c === 11 && !me.slab && r() < V.busy ? 'big' : 'near' : 'shoot'); a.turn = r() < .5 ? 1 : -1; a.hold = 12 + r() * 36; a.guard = 20 + r() * 20; }
-  if (V.perfect && a.big1 !== o.t0 && (o.state === 'draw' && o.f < 3 || o.state === 'reap' && o.f < 3 || o.state === 'atk' && o.mid === 'kh' && o.f > 6) && d < 40) { a.big1 = o.t0; if (r() < V.perfect) { a.guard = 9; return { b:L }; } } // these go through a held shield, so the timing has to be right
+  const left = o.state === 'tell' ? o.tellN - o.f + (o.go === 'reap' ? 5 : 2) : o.state === 'atk' && o.m?.hot && !o.done ? o.m.s - o.f : 0; // frames until a move that flashed arrives: step aside late, or time a shield
+  if (left > 0 && d < 40) { if (a.big1 !== o.t0 && o.f >= V.react) { a.big1 = o.t0; const q = r(); a.ans = q < V.perfect && o.go !== 'grab' ? 1 : q < V.perfect + V.dodge * .6 ? 2 : 0; } if (a.big1 === o.t0) { if (a.ans === 1 && left <= 6) { a.ans = 0; a.guard = 9; return { b:L }; } if (a.ans === 2 && left <= 7) { a.ans = 0; a.slip = 5; } } }
+  if (V.parry && o.state === 'atk' && !o.done && !o.m?.breaks && a.par !== o.t0 && o.m.s - o.f <= 6 && d < (o.m.range ?? 4.6) + 12) { a.par = o.t0; if (r() < V.parry) a.parAt = sim.t + Math.max(0, o.m.s - o.f - 4); }
+  if (a.parAt && sim.t >= a.parAt) { const ok = sim.t - a.parAt < 3 && me.state === 'free' && sim.t - (me.dashT ?? -99) > FEEL.parryGap; a.parAt = 0; if (ok) return { b:L, world:to }; }
   if (o.state === 'hit' && me.state === 'free' && d < 14 && a.follow !== o.t0 && o.stun - o.f > 14) { a.follow = o.t0; if (r() < (me.c === 2 ? Math.max(.85, V.cont) : V.cont)) { a.plan = 'hit'; a.t = 22; } } // they are reeling right in front of you (a hook, a reap): follow up
   const slow = o.state === 'atk' && /^[kb]/.test(o.mid) && WEAPON[o.c]?.[o.mid]?.s >= 12; // a big weapon is easier to see coming than a fist
   if ((o.state === 'atk' && !o.done && o.f === 2 && r() < V.guard + V.wary * (a.wary ?? 0) + (slow ? V.dodge * .35 : 0) || o.state === 'dash' && o.f === 3 && r() < V.guard * 2) && d < 14) { a.guard = 24; return { b:L }; }
-  if ((o.state === 'shield' || o.state === 'stagger') && d < 14 && a.saw !== o.t0) { a.saw = o.t0; if (o.state === 'shield' && r() < V.crack) { a.plan = me.c === 2 && r() < .5 ? 'grab' : me.c === 10 && r() < .6 ? 'big' : 'charge'; a.t = 30; a.hold = 14; } }
+  if ((o.state === 'shield' || o.state === 'stagger') && d < 14 && a.saw !== o.t0) { a.saw = o.t0; if (o.state === 'shield' && r() < V.crack) { a.plan = me.c === 2 && r() < .35 ? 'grab' : me.c === 10 && r() < .6 ? 'big' : 'charge'; a.t = 30; a.hold = 14; } }
   if (V.dodge && ['raise', 'reapw', 'windup', 'sheathe', 'spin', 'plant', 'aimshot'].includes(o.state) && a.fear !== o.t0 && o.f > 8 && d < 24) { a.fear = o.t0; const q = r(); if (q < V.dodge) { a.plan = q < V.dodge * .45 && d < 14 && o.state !== 'raise' ? 'hit' : o.state === 'sheathe' || o.state === 'raise' ? 'side' : 'back'; a.t = 26; a.slip = 5; } } // someone is winding up something big: get out of the way, or stop them
   if (V.dodge) { const e = sim.echoes?.find(q => q.by !== me.i && q.t < 8); if (e && a.shot !== e) { a.shot = e; if (r() < V.dodge) a.guard = 12; if (a.guard > 0) return { b:L }; }
-    for (const list of [sim.shots, sim.fans ?? []]) for (const q of list) { if (q.by === me.i || q.wait > 0) continue; const x = me.x - q.x, y = me.y + 2.9 - q.y, z = me.z - q.z, far = Math.hypot(x, y, z), v = Math.hypot(q.vx, q.vy, q.vz) || 1; if (far > 26 || far / v > 13 || (x * q.vx + y * q.vy + z * q.vz) / far / v < .7) continue; const id = q.grp ?? q.id ?? q.h + '' + (q.back ? 1 : 0); if (a.shot === id) continue; a.shot = id; if (r() < V.dodge) { if (q.kind === 'hook' && q.grip || r() < .3 && me.dashes > 0) a.slip = 5; else a.guard = Math.max(a.guard ?? 0, 14); } } // sees a shot coming: blocks it, or steps out of the way
+    for (const list of [sim.shots, sim.fans ?? []]) for (const q of list) { if (q.by === me.i || q.wait > 0) continue; const x = me.x - q.x, y = me.y + 2.9 - q.y, z = me.z - q.z, far = Math.hypot(x, y, z), v = Math.hypot(q.vx, q.vy, q.vz) || 1; if (far > 26 || far / v > 13 || (x * q.vx + y * q.vy + z * q.vz) / far / v < .7) continue; const id = q.grp ?? q.id ?? q.h + '' + (q.back ? 1 : 0); if (a.shot === id) continue; a.shot = id; if (!q.grip && r() < V.parry * .6) a.parAt = sim.t + Math.max(0, Math.round(far / v) - 5); else if (r() < V.dodge) { if (q.kind === 'hook' && q.grip || r() < .3 && me.dashes > 0) a.slip = 5; else a.guard = Math.max(a.guard ?? 0, 14); } } // sees a shot coming: blocks it, or steps out of the way
     if (a.slip > 0) { a.slip--; return { b:a.slip === 4 || a.slip === 3 ? L : 0, world:[-to[1] * a.turn || 1, to[0] * a.turn] }; } if (a.guard > 0 && a.plan !== 'guard' && (sim.shots.length || sim.fans?.length) && me.state === 'free' && me.en > 15) { a.guard--; return { b:L }; } }
   const side = [-to[1] * a.turn, to[0] * a.turn], wall = sim.boxHit(me.x + to[0] * 2.5, me.y, me.z + to[1] * 2.5);
   switch (a.plan) {
@@ -64,7 +68,7 @@ export function think(sim, me) {
     case 'dash': dir = to; b = pulse(L, 24); if (d < 13) a.t = 0; break;
     case 'jump': dir = to; b = pulse(S, 40); break;
     case 'side': dir = side; break;
-    case 'back': dir = [-to[0], -to[1]]; b = pulse(L, 40); break;
+    case 'back': dir = [-to[0], -to[1]]; b = pulse(L, 40) && sim.t % 40 < 8 ? L : 0; break;
     default: dir = to;
   }
   if ((wall || dy > 6 && flat < 30) && dir) b |= pulse(S, 30);

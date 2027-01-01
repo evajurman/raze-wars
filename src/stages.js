@@ -5,14 +5,14 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), len = Math.hypot, L = 4,
 // name, what to do, and seconds on the clock for each difficulty (the monolith has no clock, it fights back)
 export const STAGES = {
   targets:{ name:'TARGET BREAK', hint:'Break all ten', time:[50, 36, 26] },
-  race:{ name:'CITY RACE', hint:'Reach the gate. Clocks give you more time', time:[20, 13, 8] },
+  race:{ name:'CITY RACE', hint:'Jump the barricades. Clocks give you more time', time:[20, 12, 8] },
   boss:{ name:'MONOLITH', hint:'Break the glowing points', gap:[42, 30, 27] },
 };
-const SEED = { targets:31, race:5, boss:12 }, ROWS = 50; export const GATE = ROWS * PITCH, GROUND = 2, HIGH = 4; // seconds from a clock on the street, and from one up high
+const SEED = { targets:31, race:5, boss:12 }, ROWS = 50; export const GATE = ROWS * PITCH, GROUND = 1, HOP = 2, HIGH = 4; // seconds from a clock on the street, on a barricade, and up on a roof
 export const BLOCK = 8; // half the width of the monolith
 class Stage extends Sim {
   constructor(o) { super({ ...o, seed:SEED[o.kind], p2:'human', level:1, tense:o.tense && o.kind === 'boss' }); this.label = STAGES[o.kind].name; }
-  nextRound() { super.nextRound(); const [a, b] = this.f; Object.assign(b, { ghost:1, c:11, alt:a.c === 11 ? 1 - a.alt % 2 : 0, inv:99, hp:1000 }); this.things = []; this.cur = null; this.endT = 0; this.pace = this.kind === 'race' ? 1 / this.st(a).run : 1; /* slow fighters get longer clocks, so everyone runs the same race */ this.clock = Math.round(STAGES[this.kind].time?.[this.tier] * this.pace) * 60 || null; this.setup(); }
+  nextRound() { super.nextRound(); const [a, b] = this.f; Object.assign(b, { ghost:1, c:11, alt:a.c === 11 ? 1 - a.alt % 2 : 0, inv:99, hp:1000 }); this.things = []; this.cur = null; this.endT = 0; this.pace = this.kind === 'race' ? this.st(a).run ** -.4 : 1; /* slow fighters get longer clocks, so everyone runs the same race */ this.clock = Math.round(STAGES[this.kind].time?.[this.tier] * this.pace) * 60 || null; this.setup(); }
   foeOf() { return this.f[1]; }
   get me() { return this.f[0]; }
   // ---- the ghost takes every blow and passes it on to whatever it stands for
@@ -86,9 +86,14 @@ class Race extends Stage {
   setup() { this.towers.clear(); Object.assign(this.me, { x:0, z:0, y:0, fx:1, fz:0 }); this.yaw = Math.PI; this.row = -3; this.got = 0; this.fall = new Map(); while (this.row < 9) this.build(this.row++); this.things = this.clocks(); this.total = this.things.length; this.play(); }
   tall(i, k) { if (k === -3 || k === 2) return 9 + Math.floor(hash(i, k) * 7); if (i < 1 || i >= ROWS - 1 || hash(i, k, 1) < .14) return 0; return 2 + Math.floor(hash(i, k) * 7); }
   solid(i, k) { return k === -3 || k === 2 || hash(i, k, 2) > .5 || this.tall(i, k) < 4; } // the other half come down
-  build(i) { for (let k = -3; k < 3; k++) { const h = this.tall(i, k); if (!h) continue; const id = i + ',' + k; this.towers.set(id, { id, x:(i + .5) * PITCH, z:(k + .5) * PITCH, h, cells:new Uint8Array(N * N * h).fill(1), ver:1, weak:-1, grace:0 }); if (!this.solid(i, k)) this.fall.set(id, 34 + hash(i, k, 3) * 34); } }
+  build(i) { for (let k = -3; k < 3; k++) { const h = this.tall(i, k); if (!h) continue; const id = i + ',' + k; this.towers.set(id, { id, x:(i + .5) * PITCH, z:(k + .5) * PITCH, h, cells:new Uint8Array(N * N * h).fill(1), ver:1, weak:-1, grace:0 }); if (!this.solid(i, k)) this.fall.set(id, 34 + hash(i, k, 3) * 34); } for (let m = -2; m < 3; m++) { const h = this.heap(i, m); if (h) this.towers.set('b' + i + ',' + m, { id:'b' + i + ',' + m, x:(i + .5) * PITCH, z:m * PITCH, h, cells:new Uint8Array(N * N * h).fill(1), ver:1, weak:-1, grace:0 }); } }
+  heap(i, m) { return i < 2 || i >= ROWS - 1 ? 0 : i % 3 === 2 || hash(i, m, 6) < .3 ? 1 + Math.floor(hash(i, m, 7) * 2.6) : 0; } // what is left of a building, right across the street. Every third block all the streets are shut, so you have to get off the ground
+  towerAt(x, z) { const i = Math.floor(x / PITCH), m = Math.round(z / PITCH); return Math.abs(z - m * PITCH) <= 5 && this.towers.get('b' + i + ',' + m) || super.towerAt(x, z); }
   worthOf(s) { return Math.round(s * this.pace * 2) / 2; }
-  clocks() { const l = []; for (let i = 2; i < ROWS - 1; i += 2) l.push({ id:l.length, x:i * PITCH, y:3.2, z:hash(i, 5) < .42 ? -24 : hash(i, 5) < .84 ? 24 : 0, s:this.worthOf(GROUND) }); for (let i = 3; i < ROWS - 2; i += 3) { const ks = [-2, -1, 0, 1].filter(k => this.solid(i, k) && this.tall(i, k) >= 4).sort((p, q) => hash(i, p, 9) - hash(i, q, 9)); if (ks.length) l.push({ id:l.length, x:(i + .5) * PITCH, y:this.tall(i, ks[0]) * C + 3.6, z:(ks[0] + .5) * PITCH, s:this.worthOf(HIGH), high:1 }); } return l; }
+  clocks() { // one in six waits on a side street. The rest are on top of the barricades, or up on the roofs
+    const l = [], add = (x, y, z, s, high) => l.push({ id:l.length, x, y, z, s:this.worthOf(s), ...(high ? { high:1 } : {}) });
+    for (let i = 2; i < ROWS - 2; i++) { if (i % 9 === 4) add(i * PITCH, 3.2, hash(i, 5) < .5 ? -24 : 24, GROUND); if (i % 3 === 2) { const m = Math.floor(hash(i, 8) * 3) - 1; add((i + .5) * PITCH, this.heap(i, m) * C + 6, m * PITCH, HOP); }
+      if (i % 3 === 0) { const ks = [-2, -1, 0, 1].filter(k => this.solid(i, k) && this.tall(i, k) >= 3).sort((p, q) => hash(i, p, 9) - hash(i, q, 9)); if (ks.length) add((i + .5) * PITCH, this.tall(i, ks[0]) * C + 3.6, (ks[0] + .5) * PITCH, HIGH, 1); } } return l; }
   play() {
     const a = this.me, g = this.f[1]; g.x = a.x + 400; g.y = a.y; g.z = a.z; g.inv = 99; g.hp = 1000; a.hp = 1000; a.en = Math.max(a.en, 40); a.z = clamp(a.z, -48, 48); if (a.x < -20) a.x = -20;
     while (this.row * PITCH < a.x + 230 && this.row < ROWS + 9) this.build(this.row++); for (const [id, t] of this.towers) if (t.x < a.x - 90) { this.towers.delete(id); this.fall.delete(id); } if (this.craters.length > 10) this.craters.shift();
