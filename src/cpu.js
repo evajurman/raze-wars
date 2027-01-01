@@ -1,4 +1,4 @@
-import { WIELD } from './weapons.js'; import { FEEL } from './tune.js';
+import { WIELD, WEAPON } from './weapons.js'; import { FEEL } from './tune.js';
 // A sparring partner. Uses only sim.rnd(), so replays stay exact.
 const J = 1, K = 2, L = 4, S = 8;
 // guard: chance to block a punch it sees coming, plus wary for every time you opened it up the same way. counter: answers a blocked punch. react: frames before it does.
@@ -41,8 +41,11 @@ export function think(sim, me) {
   if (o.state === 'hurled' && o.combo && me.chases < 2 && a.chase !== o.through) { a.chase = o.through; if (r() < V.chase) a.go = 12; } if (a.go > 0) { a.go--; return { b:pulse(L, 6), world:wallward(sim, o) ?? to }; }
   if (me.ctr >= sim.t && (me.state === 'shield' || me.state === 'free')) { if (a.seenCtr !== me.ctr) { a.seenCtr = me.ctr; a.answer = r() < V.counter ? sim.t + V.react : 1e9; } if (sim.t >= a.answer) return { b:L | pulse(J, 6) }; a.wary = Math.max(0, (a.wary ?? 0) - .004); return { b:L }; }
   if (me.state === 'shield') { if (o.state === 'stagger') { a.plan = 'hit'; a.t = 24; return { b:0 }; } if (a.guard-- > 0) return { b:L }; a.t = 0; if (a.plan === 'guard') a.plan = 'side'; return { b:0 }; }
-  if (--a.t <= 0 || a.plan == null) { a.t = (14 + r() * 30) / V.busy | 0; const q = r(); a.plan = o.inv || o.state === 'down' ? 'back' : me.sync >= 100 && d < 34 && q < (me.final ? .7 : .35) ? 'super' : d < 13 ? (me.c > 3 && r() < .5 ? r() < .62 ? 'swing' : 'big' : q < .36 * V.busy ? 'hit' : q < .36 * V.busy + .1 ? 'charge' : q < .64 ? 'side' : q < .84 ? 'back' : 'guard') : d < 34 ? (q < .22 ? 'near' : q < .36 ? 'dash' : q < .58 ? me.c === 4 ? 'swing' : me.c > 3 ? r() < .55 ? 'big' : 'dash' : 'shoot' : q < .74 ? 'jump' : 'side') : (q < .4 ? 'near' : q < .65 ? 'dash' : q < .85 ? 'jump' : me.c > 3 ? me.c === 11 && !me.slab ? 'big' : 'near' : 'shoot'); a.turn = r() < .5 ? 1 : -1; a.hold = 12 + r() * 36; a.guard = 20 + r() * 20; }
-  if ((o.state === 'atk' && !o.done && o.f === 2 && r() < V.guard + V.wary * (a.wary ?? 0) || o.state === 'dash' && o.f === 3 && r() < V.guard * 2) && d < 14) { a.guard = 24; return { b:L }; }
+  if (--a.t <= 0 || a.plan == null) { a.t = (14 + r() * 30) / V.busy | 0; const q = r(); a.plan = o.inv || o.state === 'down' ? 'back' : me.sync >= 100 && d < 34 && q < (me.final ? .7 : .35) ? 'super' : d < 13 ? (me.c > 3 && r() < .37 * V.busy ? r() < .62 ? 'swing' : 'big' : q < .36 * V.busy ? 'hit' : q < .36 * V.busy + .1 ? 'charge' : q < .64 ? 'side' : q < .84 ? 'back' : 'guard') : d < 34 ? (q < .22 ? 'near' : q < .36 ? 'dash' : q < .58 ? me.c === 4 ? 'swing' : me.c > 3 ? r() < (me.c === 11 ? .55 * Math.min(1, V.busy ** 2) : .55) ? 'big' : 'dash' : 'shoot' : q < .74 ? 'jump' : 'side') : (q < .4 ? 'near' : q < .65 ? 'dash' : q < .85 ? 'jump' : me.c > 3 ? me.c === 11 && !me.slab && r() < V.busy ? 'big' : 'near' : 'shoot'); a.turn = r() < .5 ? 1 : -1; a.hold = 12 + r() * 36; a.guard = 20 + r() * 20; }
+  if (V.perfect && a.big1 !== o.t0 && (o.state === 'draw' && o.f < 3 || o.state === 'reap' && o.f < 3 || o.state === 'atk' && o.mid === 'kh' && o.f > 6) && d < 40) { a.big1 = o.t0; if (r() < V.perfect) { a.guard = 9; return { b:L }; } } // these go through a held shield, so the timing has to be right
+  if (o.state === 'hit' && me.state === 'free' && d < 14 && a.follow !== o.t0 && o.stun - o.f > 14) { a.follow = o.t0; if (r() < (me.c === 2 ? Math.max(.85, V.cont) : V.cont)) { a.plan = 'hit'; a.t = 22; } } // they are reeling right in front of you (a hook, a reap): follow up
+  const slow = o.state === 'atk' && /^[kb]/.test(o.mid) && WEAPON[o.c]?.[o.mid]?.s >= 12; // a big weapon is easier to see coming than a fist
+  if ((o.state === 'atk' && !o.done && o.f === 2 && r() < V.guard + V.wary * (a.wary ?? 0) + (slow ? V.dodge * .35 : 0) || o.state === 'dash' && o.f === 3 && r() < V.guard * 2) && d < 14) { a.guard = 24; return { b:L }; }
   if ((o.state === 'shield' || o.state === 'stagger') && d < 14 && a.saw !== o.t0) { a.saw = o.t0; if (o.state === 'shield' && r() < V.crack) { a.plan = me.c === 2 && r() < .5 ? 'grab' : me.c === 10 && r() < .6 ? 'big' : 'charge'; a.t = 30; a.hold = 14; } }
   if (V.dodge && ['raise', 'reapw', 'windup', 'sheathe', 'spin', 'plant', 'aimshot'].includes(o.state) && a.fear !== o.t0 && o.f > 8 && d < 24) { a.fear = o.t0; const q = r(); if (q < V.dodge) { a.plan = q < V.dodge * .45 && d < 14 && o.state !== 'raise' ? 'hit' : o.state === 'sheathe' || o.state === 'raise' ? 'side' : 'back'; a.t = 26; a.slip = 5; } } // someone is winding up something big: get out of the way, or stop them
   if (V.dodge) { const e = sim.echoes?.find(q => q.by !== me.i && q.t < 8); if (e && a.shot !== e) { a.shot = e; if (r() < V.dodge) a.guard = 12; if (a.guard > 0) return { b:L }; }
@@ -57,7 +60,7 @@ export function think(sim, me) {
     case 'charge': b = J | K; break;
     case 'guard': b = L; break;
     case 'grab': b = K; break;
-    case 'shoot': b = a.hold > 28 && d > 12 ? K : pulse(K, me.c === 2 ? 40 : 12); dir = side; break;
+    case 'shoot': if (me.c === 2 && me.state === 'free' && sim.blocked(me.x, me.y + 3, me.z, o.x, o.y + 3, o.z)) { dir = to; break; } b = a.hold > 28 && d > 12 ? K : pulse(K, me.c === 2 ? 40 : 12); dir = side; break;
     case 'dash': dir = to; b = pulse(L, 24); if (d < 13) a.t = 0; break;
     case 'jump': dir = to; b = pulse(S, 40); break;
     case 'side': dir = side; break;

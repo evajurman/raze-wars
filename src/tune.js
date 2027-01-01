@@ -13,7 +13,7 @@ export const FEEL = {
 export const STATS = [
   { run:1, dash:1, jump:1, punch:.85, shot:1.16, light:1, rec:1, dashes:2, regen:1, stag:30 },         // GOLD   lives by his shots. Shield: MIRROR stores blocked punches as charge
   { run:1, dash:1, jump:1, punch:1.32, shot:.76, light:1, rec:1, dashes:2, regen:1, stag:42 },        // RED    lives by his fists. Shield: IRON, the longest stagger
-  { run:.9, dash:.95, jump:.96, punch:1.01, shot:.95, light:.88, rec:1.1, dashes:2, regen:1, stag:30 }, // PURPLE grappler: a hook instead of bullets. Shield: CATCH, the counter is a throw
+  { run:.9, dash:.95, jump:.96, punch:1.02, shot:.97, light:.88, rec:1.1, dashes:2, regen:1, stag:30 }, // PURPLE grappler: a hook instead of bullets. Shield: CATCH, the counter is a throw
   { run:1.32, dash:1.18, jump:1.08, punch:1.04, shot:1.04, light:1.08, rec:.65, dashes:3, regen:1.15, stag:30, quick:1 }, // GREEN fast and light, rapid fire. Shield: SLIP, ends up behind you
 ];
 // The super: a punch to catch them, a flurry, then one last blow. If that last blow would end the round it becomes the finale.
@@ -24,11 +24,11 @@ STATS.push(
   { run:1.15, dash:1.1, jump:1.06, punch:.99, shot:1.15, light:1.05, rec:.85, dashes:3, regen:1.1, stag:30 },  // TEMPO   dancer: always moving, spins that knock shots away
   { run:1, dash:1.05, jump:1, punch:.81, shot:1.07, light:1, rec:1, dashes:2, regen:1, stag:44 },            // SEVER   sword: one long cut, damage lands late
   { run:.84, dash:.9, jump:.93, punch:.93, shot:.93, light:.82, rec:1.12, dashes:2, regen:1, stag:44 },   // TIMBER  axe: slow, armoured, fells buildings
-  { run:1.28, dash:1.18, jump:1.08, punch:.84, shot:.84, light:1.08, rec:.72, dashes:3, regen:1.15, stag:28, quick:1 }, // ECHO daggers: fast, and hits again a beat later
+  { run:1.28, dash:1.18, jump:1.08, punch:.91, shot:.91, light:1.08, rec:.72, dashes:3, regen:1.15, stag:28, quick:1 }, // ECHO daggers: fast, and hits again a beat later
   { run:1.08, dash:1.05, jump:1.12, punch:.88, shot:1.02, light:1, rec:.95, dashes:2, regen:1, stag:30 },   // VAULT   spear: longest poke, dives from above
-  { run:.82, dash:.88, jump:.92, punch:1.1, shot:1.14, light:.8, rec:1.12, dashes:2, regen:1, stag:44 },      // WRECK   ball and chain: owns the space around him
+  { run:.82, dash:.88, jump:.92, punch:1.08, shot:1.08, light:.8, rec:1.12, dashes:2, regen:1, stag:44 },      // WRECK   ball and chain: owns the space around him
   { run:.96, dash:.98, jump:1.02, punch:.92, shot:.95, light:1, rec:1, dashes:2, regen:1, stag:32 },          // DIRGE   scythe: drags you in, hits behind shields
-  { run:.84, dash:.9, jump:.94, punch:1.17, shot:1.06, light:.82, rec:1.12, dashes:2, regen:1, stag:44 });  // SLAB    fists, and pieces of the city
+  { run:.84, dash:.9, jump:.94, punch:1.08, shot:.96, light:.82, rec:1.12, dashes:2, regen:1, stag:44 });  // SLAB    fists, and pieces of the city
 // Your own shadow, at the end of arcade mode: the same fighter, a little faster and stronger
 export const SHADOW = { run:1.12, dash:1.08, jump:1.04, punch:1.15, shot:1.15, rec:.9, regen:1.2 };
 export const DARK = STATS.map(s => Object.fromEntries(Object.entries(s).map(([k, v]) => [k, v * (SHADOW[k] ?? 1)])));

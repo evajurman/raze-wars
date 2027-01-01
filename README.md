@@ -94,7 +94,7 @@ To jump straight to one while testing: `?stage=race`, `?stage=targets` or `?stag
 
 - `npm test` checks each mechanic.
 - `npm run soak` plays computer against computer looking for crashes.
-- `npm run matchups` plays every fighter against every other and reports win rates.
+- `npm run matchups` plays every fighter against every other at Normal and reports win rates. Add a level to try another: `node tools/matchups.mjs 60 2` is Hard, 0 is Easy.
 
 ## Debug tools
 
