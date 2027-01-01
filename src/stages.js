@@ -1,7 +1,8 @@
 // The arcade bonus stages: target break, the monolith and the city race. Each is a fight with nobody in it.
 // The opponent is a ghost: never drawn, never hurt, standing on whatever you should be aiming at. Everything a fighter can do already aims at their opponent, so it all works here.
+import { sin, cos, atan2, hypot, pow } from './math.js';
 import { Sim, C, N, PITCH, RADIUS, MID } from './sim.js'; import { FEEL as F } from './tune.js';
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), len = Math.hypot, L = 4, S = 8, turn = e => Math.atan2(Math.sin(e), Math.cos(e)), hash = (a, b, c = 0) => { const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7 + 3.1) * 43758.5453; return s - Math.floor(s); };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), len = hypot, L = 4, S = 8, turn = e => atan2(sin(e), cos(e)), hash = (a, b, c = 0) => { const s = sin(a * 127.1 + b * 311.7 + c * 74.7 + 3.1) * 43758.5453; return s - Math.floor(s); };
 // name, what to do, and seconds on the clock for each difficulty (the monolith has no clock, it fights back)
 export const STAGES = {
   targets:{ name:'TARGET BREAK', hint:'Break all ten', time:[50, 36, 26] },
@@ -10,8 +11,8 @@ export const STAGES = {
 };
 const SEED = { targets:31, race:5, boss:12 }, ROWS = 50; export const GATE = ROWS * PITCH, GROUND = 1, HOP = 2, HIGH = 4; // seconds from a clock on the street, on a barricade, and up on a roof
 class Stage extends Sim {
-  constructor(o) { super({ ...o, seed:SEED[o.kind], p2:'human', level:1, tense:o.tense && o.kind === 'boss' }); this.label = STAGES[o.kind].name; }
-  nextRound() { super.nextRound(); const [a, b] = this.f; Object.assign(b, { ghost:1, c:11, alt:a.c === 11 ? 1 - a.alt % 2 : 0, inv:99, hp:1000 }); this.things = []; this.cur = null; this.endT = 0; this.pace = this.kind === 'race' ? this.st(a).run ** -.4 : 1; /* slow fighters get longer clocks, so everyone runs the same race */ this.clock = Math.round(STAGES[this.kind].time?.[this.tier] * this.pace) * 60 || null; this.setup(); }
+  constructor(o) { super({ ...o, seed:SEED[o.kind], p2:'human', level:1, tense:o.kind === 'boss' }); this.label = STAGES[o.kind].name; }
+  nextRound() { super.nextRound(); const [a, b] = this.f; Object.assign(b, { ghost:1, c:11, alt:a.c === 11 ? 1 - a.alt % 2 : 0, inv:99, hp:1000 }); this.things = []; this.cur = null; this.endT = 0; this.pace = this.kind === 'race' ? pow(this.st(a).run, -.4) : 1; /* slow fighters get longer clocks, so everyone runs the same race */ this.clock = Math.round(STAGES[this.kind].time?.[this.tier] * this.pace) * 60 || null; this.setup(); }
   foeOf() { return this.f[1]; }
   get me() { return this.f[0]; }
   // ---- the ghost takes every blow and passes it on to whatever it stands for
@@ -38,12 +39,20 @@ class Targets extends Stage {
     const a = this.me, top = (i, k) => this.towers.get(i + ',' + k).h * C, at = (i, k) => [(i + .5) * PITCH, (k + .5) * PITCH]; Object.assign(a, { x:0, z:24, y:0 }); const roof = (i, k, up = 4) => { const [x, z] = at(i, k); return { x, y:top(i, k) + up, z }; }, core = (i, k, y) => { const [x, z] = at(i, k); return { x, y:Math.min(y, top(i, k) - 4), z }; };
     this.things = [{ x:0, y:4, z:0 }, core(0, 0, 9), roof(-1, -1), { x:-24, y:5, z:-24 }, { x:-48, y:16, z:0, orbit:10 }, core(-2, -2, 12), roof(1, -2, 5), { x:48, y:5, z:-24, orbit:12 }, { x:24, y:26, z:24 }, core(1, 1, 14)].map((q, i) => ({ ...q, id:i, ox:q.x, oz:q.z })); this.total = 10; this.left = 10; this.yaw = Math.PI / 2; this.play();
   }
-  play() { for (const q of this.things) if (q.orbit) { const u = this.t * .028 + q.id; q.x = q.ox + Math.cos(u) * q.orbit * (q.id % 2 ? 1 : 0); q.z = q.oz + Math.sin(u) * q.orbit; } this.aimAt(this.things); this.dig(); }
+  play() { for (const q of this.things) if (q.orbit) { const u = this.t * .028 + q.id; q.x = q.ox + cos(u) * q.orbit * (q.id % 2 ? 1 : 0); q.z = q.oz + sin(u) * q.orbit; } this.aimAt(this.things); this.dig(); }
   dig() { // swinging at a target behind a wall smashes the way open
     const a = this.me, q = this.cur; if (!q || ['free', 'dash', 'shield', 'hurled', 'down', 'hit'].includes(a.state) || a.t0 === this.dug) return; const x = a.x - q.x, y = a.y + MID - q.y, z = a.z - q.z, d = len(x, y, z); if (d > 21 || !this.blocked(a.x, a.y + MID, a.z, q.x, q.y, q.z)) return; this.dug = a.t0; for (let i = 0; i <= 1; i += 3.5 / d) this.carve(q.x + x * i, q.y + y * i, q.z + z * i, 4.1, -x / d * .4, .1, -z / d * .4); this.emit('punchwall', { x:a.x - x / d * 3, y:a.y + MID, z:a.z - z / d * 3 }); }
   blow() { const q = this.cur; this.cur = null; this.f[1].inv = 99; this.things = this.things.filter(e => e !== q); this.left = this.things.length; this.emit('target', { x:q.x, y:q.y, z:q.z, n:this.total - this.left, left:this.left, by:0 }); this.freeze(5); if (!this.left) this.finish(true); }
-  camera(a) { const q = this.cur; if (!q || this.phase === 'intro') return; const dx = a.x - q.x, dz = a.z - q.z; if (len(dx, dz) > 6) this.yaw += clamp(turn(Math.atan2(dz, dx) - this.yaw) * .06, -.035, .035); }
-  frame(V) { const a = this.me, q = this.cur, d = q ? len(q.x - a.x, q.z - a.z) || 1 : 1, k = q ? Math.min(12, d * .35) / d : 0, t = V(a.x + (q ? (q.x - a.x) * k : 0), a.y + MID + 2 + (q ? clamp((q.y - a.y) * .3, -4, 7) : 0), a.z + (q ? (q.z - a.z) * k : 0)); return { p:V(a.x + Math.cos(this.yaw) * 29, a.y + 15, a.z + Math.sin(this.yaw) * 29), t, fov:52, k:.12 }; }
+  camera(a) { const q = this.cur; if (!q || this.phase === 'intro') return; const dx = a.x - q.x, dz = a.z - q.z; if (len(dx, dz) > 6) this.yaw += clamp(turn(atan2(dz, dx) - this.yaw) * .06, -.035, .035); }
+  frame(V) { const a = this.me, q = this.cur, d = q ? len(q.x - a.x, q.z - a.z) || 1 : 1, k = q ? Math.min(12, d * .35) / d : 0, t = V(a.x + (q ? (q.x - a.x) * k : 0), a.y + MID + 2 + (q ? clamp((q.y - a.y) * .3, -4, 7) : 0), a.z + (q ? (q.z - a.z) * k : 0)); return { p:V(a.x + cos(this.yaw) * 29, a.y + 15, a.z + sin(this.yaw) * 29), t, fov:52, k:.12 }; }
+}
+// ---- THE WARM UP: targets for as long as you like, while you wait for somebody to join your room. Break one and another turns up somewhere else
+class Warm extends Targets {
+  constructor(o) { super(o); this.label = 'WARM UP'; }
+  setup() { this.warm = 1; this.hits = 0; super.setup(); this.clock = null; }
+  spot() { // over a street, not on top of you or another target
+    const a = this.me, n = this.hits; let p; for (let i = 0; i < 24; i++) { const s = (Math.floor(hash(n, i, 1) * 5) - 2) * PITCH, u = hash(n, i, 2) * 100 - 50, [x, z] = hash(n, i, 3) < .5 ? [s, u] : [u, s]; p = { x, y:4 + hash(n, i, 4) * hash(n, i, 5) * 16, z }; if (len(x, z) < 58 && len(x - a.x, z - a.z) > 16 && this.things.every(q => len(x - q.x, z - q.z) > 13)) break; } return p; }
+  blow() { const q = this.cur; this.cur = null; this.f[1].inv = 99; this.things = this.things.filter(e => e !== q); this.hits++; const p = this.spot(); this.things.push({ ...p, id:9 + this.hits, ox:p.x, oz:p.z, ...(this.hits % 4 ? {} : { orbit:8 }) }); this.emit('target', { x:q.x, y:q.y, z:q.z, n:(this.hits - 1) % 10 + 1, left:this.left, by:0 }); this.freeze(5); }
 }
 // ---- THE MONOLITH: taller than the dome. Crystals standing around it feed its shield. Break them all and the bottom floor can be smashed like any building, for a while; smash enough of it and everything above comes down a floor
 export const BLOCK = 7.5, FLOOR = 15, M = 6, LAY = 6; // half its width, the height of a floor, and the floor in cells
@@ -109,7 +118,7 @@ class Boss extends Stage {
     this.aims = this.aims.filter(q => { const g = q.g; q.t++; if (q.t <= W - LOCK) { q.x = a.x; q.y = a.y + MID; q.z = a.z; if (q.t === W - LOCK) this.emit('aimlock', { x:g.x, y:g.y, z:g.z }); } if (q.t < W) return true;
       const dx = q.x - g.x, dy = q.y - g.y, dz = q.z - g.z, m = len(dx, dy, dz) || 1, v = 1.9 + this.tier * .2, u = 3.4 / m; g.hot = 1; this.shots.push({ id:this.t * 16 + g.id, by:1, x:g.x + dx * u, y:g.y + dy * u, z:g.z + dz * u, vx:dx / m * v, vy:dy / m * v, vz:dz / m * v, life:90, turn:0, kind:'blast', r:.9, dmg:110, hurl:0 }); this.emit('gun', { x:g.x + dx * u, y:g.y + dy * u, z:g.z + dz * u, dx:dx / m, dy:dy / m, dz:dz / m }); return false; });
     if (this.aims.length || this.shots.some(s => s.by) || a.inv || ['down', 'hurled', 'super'].includes(a.state) || --this.rest > 0) return; // one volley at a time, and never at somebody who is getting up
-    const c = Math.cos(this.yaw), s = Math.sin(this.yaw), l = this.turrets.filter(g => { const dx = g.x - a.x, dz = g.z - a.z, u = (dx * c + dz * s) / (len(dx, dz) || 1); return g !== this.last && u < .35 && u > -.95 && !this.blocked(g.x, g.y, g.z, a.x, a.y + MID, a.z); }); if (!l.length) return; // never from behind the camera, never hidden behind the crystal, never through a wall
+    const c = cos(this.yaw), s = sin(this.yaw), l = this.turrets.filter(g => { const dx = g.x - a.x, dz = g.z - a.z, u = (dx * c + dz * s) / (len(dx, dz) || 1); return g !== this.last && u < .35 && u > -.95 && !this.blocked(g.x, g.y, g.z, a.x, a.y + MID, a.z); }); if (!l.length) return; // never from behind the camera, never hidden behind the crystal, never through a wall
     const n = (this.tier ? 2 : 1) + (this.health < CORE / 2 ? 1 : 0); for (let i = 0; i < n && l.length; i++) { const g = l.splice(Math.floor(hash(this.t, i, 8) * l.length), 1)[0]; this.last = g; this.aims.push({ g, t:-i * 14, x:a.x, y:a.y + MID, z:a.z }); this.emit('aim', { x:g.x, y:g.y, z:g.z }); } this.rest = S.rest[this.tier];
   }
   shoot(a) {
@@ -117,13 +126,13 @@ class Boss extends Stage {
     const g = l[this.fired % l.length], x = g.x + g.nx * 3.4, z = g.z + g.nz * 3.4, dx = a.x + a.vx * 8 - x, dy = a.y + MID - g.y, dz = a.z + a.vz * 8 - z, m = len(dx, dy, dz) || 1, v = .95 + this.tier * .12; g.hot = 1; this.shots.push({ id:this.t * 2 + 1, by:1, x, y:g.y, z, vx:dx / m * v, vy:dy / m * v, vz:dz / m * v, life:110, turn:.012 }); this.emit('gun', { x, y:g.y, z, dx:dx / m, dy:dy / m, dz:dz / m });
   }
   sweep2(a) { // while its shield is up, the second floor also swings a beam round at knee height. Jump it, shield it or dash out of range
-    if (this.wave !== 1 || this.mode !== 'shield') { this.beam = null; return; } if (!this.beam) { this.beam = { a:Math.atan2(a.z, a.x) + Math.PI * .9, t:0, dir:this.spun = -(this.spun ?? 1), go:0 }; this.emit('beamwarn', { x:0, y:3, z:0 }); } const b = this.beam; b.t++; const v = .017 + this.tier * .003; if (b.t === 60) this.emit('beamon', { x:0, y:3, z:0 }); if (b.t < 60) return; if (b.go > Math.PI * 2) { if (b.t > b.end) this.beam = null; return; } b.a += v * b.dir; b.go += v; b.end = b.t + 150;
-    const c = Math.cos(b.a), s = Math.sin(b.a), al = a.x * c + a.z * s, off = a.x * -s + a.z * c; if (al > BLOCK && al < 62 && Math.abs(off) < 2 && a.y < 3.4 && !a.inv && a.state !== 'down' && a.state !== 'hurled') { if (a.state === 'shield') { a.en -= 30; a.inv = 30; this.emit('block', { x:a.x, y:a.y + MID, z:a.z }); if (a.en <= 0) { a.en = 0; this.set(a, 'stagger'); a.stun = 50; } } else { this.damage(this.f[1], a, 90, 0, 'env'); if (this.phase === 'fight' || this.phase === 'ko') { this.hurl(a, c, .35, s, 1.5); this.emit('heavy', { x:a.x, y:a.y + MID, z:a.z, dx:c, dy:.3, dz:s, pow:1.5, by:1, on:0 }); this.slam(14, a, 1); } } }
+    if (this.wave !== 1 || this.mode !== 'shield') { this.beam = null; return; } if (!this.beam) { this.beam = { a:atan2(a.z, a.x) + Math.PI * .9, t:0, dir:this.spun = -(this.spun ?? 1), go:0 }; this.emit('beamwarn', { x:0, y:3, z:0 }); } const b = this.beam; b.t++; const v = .017 + this.tier * .003; if (b.t === 60) this.emit('beamon', { x:0, y:3, z:0 }); if (b.t < 60) return; if (b.go > Math.PI * 2) { if (b.t > b.end) this.beam = null; return; } b.a += v * b.dir; b.go += v; b.end = b.t + 150;
+    const c = cos(b.a), s = sin(b.a), al = a.x * c + a.z * s, off = a.x * -s + a.z * c; if (al > BLOCK && al < 62 && Math.abs(off) < 2 && a.y < 3.4 && !a.inv && a.state !== 'down' && a.state !== 'hurled') { if (a.state === 'shield') { a.en -= 30; a.inv = 30; this.emit('block', { x:a.x, y:a.y + MID, z:a.z }); if (a.en <= 0) { a.en = 0; this.set(a, 'stagger'); a.stun = 50; } } else { this.damage(this.f[1], a, 90, 0, 'env'); if (this.phase === 'fight' || this.phase === 'ko') { this.hurl(a, c, .35, s, 1.5); this.emit('heavy', { x:a.x, y:a.y + MID, z:a.z, dx:c, dy:.3, dz:s, pow:1.5, by:1, on:0 }); this.slam(14, a, 1); } } }
     if (b.t % 8 === 0) for (const t of this.towers.values()) { const q = t.x * c + t.z * s, w = t.x * -s + t.z * c; if (q > 0 && q < 60 && Math.abs(w) < 5.5 && t.weak < 0 && t.h > 3 && t.cells[N * N * 2]) { t.weak = 1; this.topple(t, t.x, t.z, 4); break; } } }
   camera(a) { // behind you, or outside the crystal you are going for, always looking in at the monolith
-    if (this.phase === 'intro') return; const q = this.cur?.crystal ? this.cur : null, near = q && len(a.x - q.x, a.z - q.z) < 26, x = near ? q.x + (a.x - q.x) * .3 : a.x, z = near ? q.z + (a.z - q.z) * .3 : a.z; if (len(x, z) > 4) this.yaw += clamp(turn(Math.atan2(z, x) - this.yaw) * .09, -.05, .05); }
+    if (this.phase === 'intro') return; const q = this.cur?.crystal ? this.cur : null, near = q && len(a.x - q.x, a.z - q.z) < 26, x = near ? q.x + (a.x - q.x) * .3 : a.x, z = near ? q.z + (a.z - q.z) * .3 : a.z; if (len(x, z) > 4) this.yaw += clamp(turn(atan2(z, x) - this.yaw) * .09, -.05, .05); }
   frame(V) {
-    const a = this.me, c = Math.cos(this.yaw), s = Math.sin(this.yaw); if (this.phase === 'clear') return { p:V(c * 74, 26, s * 74), t:V(0, 12, 0), fov:54, k:.07 }; if (this.mode === 'fall') { const u = this.wave > 0 ? 1 : .4; return { p:V(a.x * .5 + c * (46 + u * 20), 13 + u * 8, a.z * .5 + s * (46 + u * 20)), t:V(a.x * .2, 10 + Math.min(18, this.top * .16), a.z * .2), fov:62, k:.08 }; }
+    const a = this.me, c = cos(this.yaw), s = sin(this.yaw); if (this.phase === 'clear') return { p:V(c * 74, 26, s * 74), t:V(0, 12, 0), fov:54, k:.07 }; if (this.mode === 'fall') { const u = this.wave > 0 ? 1 : .4; return { p:V(a.x * .5 + c * (46 + u * 20), 13 + u * 8, a.z * .5 + s * (46 + u * 20)), t:V(a.x * .2, 10 + Math.min(18, this.top * .16), a.z * .2), fov:62, k:.08 }; }
     const up = this.mode === 'core' ? 7 : this.mode === 'open' ? 4 : 8, r = len(a.x, a.z), k = this.mode === 'open' ? .7 : .45; return { p:V(a.x + c * 23, a.y + 11, a.z + s * 23), t:V(a.x * k, a.y * .6 + up, a.z * k), fov:60 + clamp(20 - r, 0, 12), k:.14 };
   }
 }
@@ -157,4 +166,4 @@ class Race extends Stage {
   blow() {} camera() {}
   frame(V) { const a = this.me; return { p:V(a.x - 25, Math.max(a.y * .85 + 14, 12), a.z * .92), t:V(a.x + 18, a.y * .8 + 3, a.z * .96), fov:60, k:.16 }; }
 }
-export const makeStage = o => new { targets:Targets, race:Race, boss:Boss }[o.kind](o);
+export const makeStage = o => o.warm ? new Warm({ ...o, kind:'targets' }) : new { targets:Targets, race:Race, boss:Boss }[o.kind](o);

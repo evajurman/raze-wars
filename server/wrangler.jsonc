@@ -1,0 +1,9 @@
+{
+  "name": "raze-wars-rooms",
+  "main": "worker.js",
+  "compatibility_date": "2026-03-01",
+  // the sites that may use it
+  "vars": { "ORIGINS": "https://evajurman.github.io, http://localhost:5190" },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Rooms" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Rooms"] }]
+}

@@ -53,7 +53,7 @@ A knockout does not end the combo. For up to three seconds you can keep hitting 
 
 ### Tense endings
 
-When a fighter low on health is hit, the hit freezes for longer, the camera leans in and the music stops dead until the next beat after the hit. Turn it off in Settings.
+When a fighter low on health is hit, the hit freezes for longer, the camera leans in and the music stops dead until the next beat after the hit.
 
 ### Arcade
 
@@ -66,6 +66,19 @@ Pick a fighter and a difficulty, then beat six random rivals who get harder as y
 On Normal and Hard the last match is against a dark version of yourself, a little faster and stronger. If you lose, or run out of time, you can continue from the same place.
 
 To jump straight to one, use the debugger (below).
+
+## Online play
+
+Pick ONLINE on the title screen. One player makes a room and sends the code or the invite link, the other joins. While you wait you can break targets, with the code on screen; C copies the invite link. The two browsers then talk directly to each other, so each can see the other's internet address. Debug tools, pausing and changed feel numbers are off in an online match. If the two games ever stop matching, the match ends without a winner.
+
+On your own machine it works straight away between two browser windows at http://localhost:5190. For the public site, the room server has to be put up once, on a free [Cloudflare](https://dash.cloudflare.com/sign-up) account:
+
+1. In the `server` folder, run `npx wrangler login`, then `npx wrangler deploy`. It prints an address ending in `workers.dev`.
+2. Put that address in `SIGNAL` at the top of `src/net.js` (this site's is already there), and publish the site.
+
+`ORIGINS` in `server/wrangler.jsonc` lists the sites that may use it. Change it if the game moves.
+
+Some networks refuse direct connections. A relay fixes that: make a TURN key under Realtime in the Cloudflare dashboard, then in `server` run `npx wrangler secret put TURN_KEY_ID` and `npx wrangler secret put TURN_KEY_TOKEN`. Never put the token in the game's own files. Cloudflare's free allowance is 1,000 GB a month; past that it costs money.
 
 ## Fighters
 
@@ -90,6 +103,10 @@ To jump straight to one, use the debugger (below).
 |---|---|
 | `src/tune.js` | Feel, move and fighter numbers. Start here |
 | `src/sim.js`, `src/weapons.js` | The fight. No graphics and no hidden randomness, so replays are exact |
+| `src/math.js` | The fight's own sin, cos and powers, so a fight comes out the same in every browser |
+| `src/rollback.js`, `src/netlab.js` | Online play: guessing and rewinding, and a pretend bad connection to try it on |
+| `src/net.js`, `src/online.js` | Connecting two browsers, and the online page: room codes, picking, rematches |
+| `server/` | The small room server that introduces the two browsers, for Cloudflare. `npm start` has the same one built in |
 | `src/cpu.js` | The computer opponent |
 | `src/view.js` | City, effects and cameras |
 | `src/figure.js`, `src/cast-a.js`, `src/cast-b.js`, `src/looks.js` | Bodies, poses and colours |
@@ -111,6 +128,7 @@ To jump straight to one, use the debugger (below).
 - `npm run matchups` plays every fighter against every other at all three levels and prints who beats whom, plus anything that went wrong. `node tools/matchups.mjs 60 hard` is more rounds of just one level.
 - `npm run frames` measures every move: how long it takes to land, whether it flashes, and whether a shield, a perfect shield and a parry stop it. Add a name for one fighter: `node tools/frames.mjs sever`.
 - `npm run stats` counts what happens in a round (shields, parries, bursts, supers) and where each fighter's damage comes from. `node tools/stats.mjs hard`.
+- `npm run netplay` plays fights between two copies of the game over six connections, from perfect to hopeless, and checks that both sides and a plain run agree.
 - `npm run stages` sends simple test players through every bonus stage, to see whether a lazy way through works.
 - `node tools/trace.mjs dirge riot 5 normal` writes out one fight line by line. The last numbers of a problem from `matchups` go straight in here.
 
@@ -120,12 +138,13 @@ Press the backtick key at any time, even on a menu.
 
 - **Jump to:** pick both fighters and a difficulty, then go to any fight, bonus stage or screen. Below that: low health, a full super, a cracked dome, win or lose now.
 - **Live:** what both fighters are doing, which buttons are down, and a list of recent moves with how many frames each took and whether it hit, was blocked or was parried.
+- **Online:** play through a pretend bad connection with rollback. Set the ping, lost messages and input delay while you fight, and see how often it had to correct itself.
 - **Feel:** every number that decides how the game feels, live.
 - **Scenes:** staged situations, and photographs of all of them. **Replays:** watch, save and check a round.
 
 Keys: P pause, N one frame, G slow, B hit boxes, U autoplay (the computer plays for you, in the bonus stages too).
 
-A link can open straight into something: `http://localhost:5190/?go=race&c=strobe&tier=hard`. `go` is one of fight, dark, practice, versus, race, targets, boss, title, select, arcade, won, over, victory. `vs` picks the opponent, and `&debug` opens the panel. `?scene=finaleSever` opens a scene.
+A link can open straight into something: `http://localhost:5190/?go=race&c=strobe&tier=hard`. `go` is one of fight, dark, practice, versus, online, race, targets, boss, title, select, arcade, won, over, victory. `vs` picks the opponent, and `&debug` opens the panel. `?scene=finaleSever` opens a scene.
 
 From the browser console: `dbg.go('boss', { c:'wreck', tier:'easy' })`, `dbg.step(20)`, `dbg.skip(300)`, `dbg.auto = true`, `dbg.state()`, `dbg.log`, `await dbg.sheet()`, `dbg.verify()`.
 
