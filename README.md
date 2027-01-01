@@ -1,6 +1,6 @@
 # Raze Wars
 
-A 3D arena fighter for the browser: twelve polygon fighters, a wireframe city you can knock down, and impacts that land on a 150 BPM beat. Everything you see and hear is made in code. There are no image, model or audio files.
+A 3D arena fighter for the browser: twelve polygon fighters, a wireframe city you can knock down, and impacts that land on a 150 BPM beat. Everything you see and hear is made in code. The game uses no image, model or audio files.
 
 ![SEVER's finishing super](docs/sever.png)
 
@@ -11,7 +11,9 @@ A 3D arena fighter for the browser: twelve polygon fighters, a wireframe city yo
 
 ## Play
 
-You need [Node](https://nodejs.org). There is nothing to install: three.js is in `vendor/`.
+**In your browser: https://evajurman.github.io/raze-wars/** (needs a keyboard or a controller)
+
+To run it on your own machine, you need [Node](https://nodejs.org). There is nothing to install: three.js is in `vendor/`.
 
 ```
 npm start
@@ -78,7 +80,7 @@ Press the backtick key for the panel: jump to any situation, live feel sliders, 
 
 From the browser console: `dbg.scene('crater')`, `dbg.step(20)`, `dbg.state()`, `await dbg.sheet()` (photographs every scene into `shots/`), `dbg.verify()`.
 
-Press Y for the sound mixer: pitch and volume for every fighter. Changes save to `tuning.json`.
+Press Y for the sound mixer: pitch and volume for every fighter. On your own machine changes save to `tuning.json`; on the website they stay in your browser.
 
 ## If it runs slowly
 
@@ -86,4 +88,4 @@ The game lowers its resolution by itself to stay at 60fps. On a laptop with two 
 
 ## Licence
 
-MIT. three.js is included under its own MIT licence in `vendor/three/LICENSE`.
+MIT. three.js is included under its own MIT licence in `vendor/three/LICENSE`, and the Barlow typeface (used where Bahnschrift is not installed) under the Open Font License in `vendor/barlow/LICENSE`.

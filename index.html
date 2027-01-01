@@ -1,8 +1,11 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><title>Raze Wars</title><link rel="icon" href="data:,">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A 3D arena fighter in a breakable wireframe city, where every hit lands on the beat"><meta property="og:title" content="Raze Wars"><meta property="og:description" content="Twelve polygon fighters, a city you can knock down, and impacts that land on the beat"><meta property="og:image" content="https://evajurman.github.io/raze-wars/docs/title.png">
 <link rel="stylesheet" href="screens.css"><style>
+@font-face{font-family:Barlow;font-weight:400;font-stretch:50% 87%;font-display:swap;src:url(vendor/barlow/barlow-condensed-latin-400-normal.woff2)}@font-face{font-family:Barlow;font-weight:700;font-stretch:50% 87%;font-display:swap;src:url(vendor/barlow/barlow-condensed-latin-700-normal.woff2)}@font-face{font-family:Barlow;font-weight:400;font-stretch:88% 125%;font-display:swap;src:url(vendor/barlow/barlow-semi-condensed-latin-400-normal.woff2)}@font-face{font-family:Barlow;font-weight:700;font-stretch:88% 125%;font-display:swap;src:url(vendor/barlow/barlow-semi-condensed-latin-700-normal.woff2)}
+
 :root{--a:#ffe0a0;--b:#ff5a3c;--i:#e8eef2;--d:#7f98aa}
-html,body{margin:0;height:100%;background:#05070f;color:var(--i);overflow:hidden;font-family:Bahnschrift,'Arial Narrow',sans-serif;user-select:none}
+html,body{margin:0;height:100%;background:#05070f;color:var(--i);overflow:hidden;font-family:Bahnschrift,Barlow,'Arial Narrow',sans-serif;user-select:none}
 canvas{position:absolute;inset:0;display:block}
 .side{position:absolute;top:22px;width:38vw;max-width:560px}.p0{left:28px}.p1{right:28px;text-align:right}
 .bar{position:relative;background:#0b1424cc;outline:1px solid #35566e;margin-bottom:6px;clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%)}.p1 .bar{clip-path:polygon(0 0,100% 0,100% 100%,12px 100%)}

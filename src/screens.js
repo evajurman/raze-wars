@@ -4,7 +4,7 @@ import { GLYPH, wordW, spots, letter, build, off, streaks, hexRing } from './log
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { POSES } from './figure.js'; import { MID, N } from './sim.js'; import { NAMES, look, figureOf, hex } from './looks.js'; import { pads, input, key as cue, face as btn } from './input.js'; import { ROSTER, RATES } from './roster.js';
 const V = (x, y, z) => new T.Vector3(x, y, z), R = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), DEG = Math.PI / 180, S16 = 6, BEAT = 24;
-const el = document.getElementById('scr'), FONT = '700 176px Bahnschrift,"Roboto Condensed","Arial Narrow",sans-serif';
+const el = document.getElementById('scr'), FONT = '700 176px Bahnschrift,Barlow,"Roboto Condensed","Arial Narrow",sans-serif';
 const wide = (fov, v, base = 1.72) => 2 * Math.atan(Math.tan(fov * DEG / 2) * Math.max(1, base / v.cam.aspect)) / DEG; // narrow windows see the same width, not a cropped one
 const towers = list => new Map(list.map(([x, z, h], i) => ['s' + i, { id:'s' + i, x, z, h, cells:new Uint8Array(N * N * h).fill(1), ver:1 }]));
 const stage = o => ({ stage:1, t:0, stop:0, ev:[], f:[], shots:[], chunks:[], craters:[], fin:null, towers:new Map(), groundH:() => 0, cellAt:() => null, blocked:() => null, phase:'stage', ...o });

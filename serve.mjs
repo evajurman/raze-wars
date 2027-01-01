@@ -1,7 +1,7 @@
 // Zero-dependency dev server. Usage: node serve.mjs [--open]
 // Besides serving files it lets the debug tools save screenshots, replays and tuning into this folder.
 import http from 'node:http'; import { readFile, writeFile, mkdir, readdir } from 'node:fs/promises'; import { extname, join, normalize, sep } from 'node:path'; import { fileURLToPath } from 'node:url'; import { exec } from 'node:child_process';
-const ROOT = fileURLToPath(new URL('.', import.meta.url)), PORT = 5190, HOME = `http://localhost:${PORT}`, TYPES = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.png':'image/png', '.json':'application/json' };
+const ROOT = fileURLToPath(new URL('.', import.meta.url)), PORT = 5190, HOME = `http://localhost:${PORT}`, TYPES = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.png':'image/png', '.json':'application/json', '.woff2':'font/woff2' };
 const open = () => process.argv.includes('--open') && exec(process.platform === 'win32' ? `start "" ${HOME}/` : `open ${HOME}/`);
 http.createServer(async (req, res) => {
   const url = new URL(req.url, HOME), send = (c, b = '', t = 'text/plain') => res.writeHead(c, { 'content-type':t, 'cache-control':'no-store' }).end(b);
