@@ -30,7 +30,9 @@ On Windows you can also double-click `play.bat`. The game runs at http://localho
 | Jump | Space | A |
 | Super, when the bar is full | J K L | LT |
 
-Xbox, PlayStation and Nintendo controllers work, and every fight button can be changed in Controls, Remap, separately for each player's controller. Two people can play on one keyboard or with controllers.
+Xbox, PlayStation and Nintendo controllers work. Two people can play on one keyboard or with controllers. Player 2's keys are the arrows to move, comma to attack, period for the weapon, slash to shield and right Shift to jump.
+
+Controls has a Remap button for the keyboard and one for controllers, each with a column for player 1 and player 2. When you connect a controller, the game asks which player it is for. Push left for player 1 or right for player 2. You can change it later on the controller's Remap page.
 
 **A first combo:** J, Space, K. It launches them, then fires your special at full power wherever you point. The full list for your fighter is in the pause menu.
 

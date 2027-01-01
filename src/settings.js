@@ -13,6 +13,15 @@ try { const s = JSON.parse(localStorage.razePads); for (const k in makes) if (go
 export const layout = (key, kind) => own[key] ?? makes[kind] ?? makes.xbox; // what this controller does
 export const layoutToEdit = (key, kind) => own[key] ??= copy(layout(key, kind)); // the same, as a copy that belongs to this controller alone
 export const storePads = () => { try { localStorage.razePads = JSON.stringify({ ...makes, own }); } catch {} }, resetPad = key => { own[key] = fresh(); storePads(); };
+// ---- the keyboard: which key does what, for each player. In the order of MOVES
+export const MOVES = ['Up', 'Left', 'Down', 'Right', 'Attack', 'Weapon', 'Shield, dash', 'Jump'];
+const USUAL = [['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyJ', 'KeyK', 'KeyL', 'Space'], ['ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight', 'Comma', 'Period', 'Slash', 'ShiftRight']];
+export const BINDS = USUAL.map(l => [...l]), canBind = c => !!c && !/^(Escape|Enter|Backspace|Backquote|Tab|CapsLock|Control|Alt|Meta|OS|ContextMenu|F\d|PrintScreen|Unidentified)/.test(c); // menus, the debug tools and the browser keep these
+try { const s = JSON.parse(localStorage.razeKeys), all = s.flat(); if (s.length === 2 && s.every(l => l.length === 8) && new Set(all).size === 16 && all.every(c => typeof c === 'string' && canBind(c))) s.forEach((l, p) => BINDS[p] = l); } catch {}
+const storeKeys = () => { try { localStorage.razeKeys = JSON.stringify(BINDS); } catch {} };
+export function bindKey(p, i, code) { const was = BINDS[p][i], q = BINDS.findIndex(l => l.includes(code)), j = q < 0 ? -1 : BINDS[q].indexOf(code); if (was === code) return null; if (q >= 0) BINDS[q][j] = was; BINDS[p][i] = code; storeKeys(); return q < 0 ? null : [q, j]; } // gives back who had that key before
+export const resetKeys = () => { USUAL.forEach((l, p) => BINDS[p] = [...l]); storeKeys(); }, bound = (c, two) => BINDS[0].includes(c) || two && BINDS[1].includes(c);
+export const usual = c => { for (const p of [0, 1]) { const i = BINDS[p].indexOf(c); if (i >= 0) return USUAL[p][i]; } return c; }; // menus are written for the usual keys: this is the usual key for the one you pressed
 export function store() { try { localStorage.razeSet = JSON.stringify(SET); } catch {} }
 export const reset = () => { Object.assign(SET, BASE); store(); };
 export function apply(g) { g.music.volume(); g.view.soft = !!SET.flash; g.view.shakeK = [1, .5, 0][SET.shake]; g.view.lockQuality(SET.quality); }
