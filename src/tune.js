@@ -24,13 +24,13 @@ export const SUPER = { open:20, hit:31, hits:8, last:185 };
 // The melee fighters (4 to 11). Their K is a weapon, so `shot` is how hard the weapon hits. Moves are in weapons.js.
 STATS.push(
   { run:1.15, dash:1.1, jump:1.06, punch:.95, shot:1.1, light:1.05, rec:.85, dashes:3, regen:1.1, stag:30 },  // TEMPO   dancer: always moving, spins that knock shots away
-  { run:1, dash:1.05, jump:1, punch:.81, shot:1.07, light:1, rec:1, dashes:2, regen:1, stag:44 },            // SEVER   sword: one long cut, damage lands late
-  { run:.84, dash:.9, jump:.93, punch:.96, shot:.97, light:.82, rec:1.12, dashes:2, regen:1, stag:44 },   // TIMBER  axe: slow, armoured, fells buildings
+  { run:1.06, dash:1.08, jump:1.06, punch:.95, shot:.95, light:1, rec:.9, dashes:2, regen:1.05, stag:34 },   // FANG    martial artist: hands and feet in any order, and a wolf while the energy lasts
+  { run:.84, dash:.9, jump:.93, punch:.92, shot:.9, light:.84, rec:1.15, dashes:2, regen:1, stag:44 },   // TIMBER  axe: slow, armoured, marks buildings and brings them all down
   { run:1.28, dash:1.18, jump:1.08, punch:.91, shot:.91, light:1.08, rec:.72, dashes:3, regen:1.15, stag:28, quick:1 }, // ECHO daggers: fast, and hits again a beat later
   { run:1.08, dash:1.05, jump:1.12, punch:.88, shot:1.02, light:1, rec:.95, dashes:2, regen:1, stag:30 },   // VAULT   spear: longest poke, dives from above
-  { run:.82, dash:.88, jump:.92, punch:1.03, shot:1.01, light:.8, rec:1.12, dashes:2, regen:1, stag:44 },      // WRECK   ball and chain: owns the space around him
+  { run:1, dash:1.1, jump:1.1, punch:.95, shot:1, light:1.05, rec:.88, dashes:2, regen:1.05, stag:30 },      // RAIL    skater: speed is damage. These are multiplied by how fast he is going
   { run:.96, dash:.98, jump:1.02, punch:1.04, shot:1.12, light:1, rec:1, dashes:2, regen:1, stag:32 },          // DIRGE   scythe: drags you in, hits behind shields
-  { run:.84, dash:.9, jump:.94, punch:1.05, shot:.94, light:.82, rec:1.12, dashes:2, regen:1, stag:44 });  // SLAB    fists, and pieces of the city
+  { run:.84, dash:.9, jump:.94, punch:1.05, shot:.94, light:.82, rec:1.12, dashes:2, regen:1, stag:44 });  // SLAB    fists, and the rubble of everything that breaks near him
 // Your own shadow, at the end of arcade mode: the same fighter, a little faster and stronger
 export const SHADOW = { run:1.12, dash:1.08, jump:1.04, punch:1.15, shot:1.15, rec:.9, regen:1.2 };
 export const DARK = STATS.map(s => Object.fromEntries(Object.entries(s).map(([k, v]) => [k, v * (SHADOW[k] ?? 1)])));

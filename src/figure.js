@@ -4,7 +4,7 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { LOOKS } from './looks.js';
-import { melee } from './cast-a.js'; import { MELEE as CAST_B } from './cast-b.js';
+import { melee } from './cast-a.js'; import { MELEE as CAST_B } from './cast-b.js'; import { fang, wolf, rail } from './cast-c.js';
 // ---- poses. Everything is [forward, up, right] measured from the hips; the floor is at y = -1.32.
 // p hips, c chest, h head, e/h elbow and fist, k/f knee and ankle (elbows and knees only say which way the joint bends).
 // s and q are directions: where the right shoulder and right hip point. g is where the head looks, t is where the toes point.
@@ -147,13 +147,15 @@ function plate(o, th) { const cx = o.reduce((a, q) => a + q[0], 0) / o.length, c
 function spike(r, l) { return [[r,0,0],[-r * .8,0,0],[0,0,r],[0,0,-r],[r * 1.25,l * .3,0],[-r * .5,l * .28,r * .8],[-r * .5,l * .28,-r * .8],[-r * .5,l,0]]; }
 const pair = (c, pts) => [[c, pts], [c, pts.map(([x, y, z]) => [x, y, -z])]];
 const mirror = l => l.map(([c, p]) => [c, p.map(([x, y, z]) => [x, y, -z])]);
-const CAST_A = melee({ slice, both, pair, plate }), CAST = [...CAST_A, ...CAST_B]; // each entry: base and own (poses), run, design(), and optionally live(pose, f, sim) for weapons that move by themselves
+const KIT = { slice, both, pair, plate }, CAST_A = melee(KIT); CAST_A.splice(1, 0, fang(KIT)); CAST_B.splice(1, 0, rail(KIT)); CAST_B.push(wolf(KIT)); // FANG as a wolf is a body of its own, number 12
+const CAST = [...CAST_A, ...CAST_B]; // each entry: base and own (poses), run, design(), and optionally live(pose, f, sim) for weapons that move by themselves
 for (const { base, own, run, lift = 0, point } of CAST_A) { OWN.push({ run }); POSES.push(Object.fromEntries(Object.keys({ ...P, ...own }).map(k => { const o = own[k] ?? {}, q = structuredClone({ ...B, ...base, ...P[k], ...o }); if (P[k] && k !== 'down') { const grounded = ['fR', 'fL'].some(f => q[f][1] < -1); if (grounded) for (const j of ['p', 'c', 'h', 'eR', 'hR', 'eL', 'hL']) q[j][1] += lift; if (point) for (const S of ['R', 'L']) if (q['f' + S][1] < -1) { q['f' + S][1] += .3; q['t' + S] = [.18, -1, 0]; } } return [k, q]; }))); }
 for (const { base, own, run } of CAST_B) { OWN.push({ run }); POSES.push(Object.fromEntries(Object.keys({ ...P, ...own }).map(k => [k, structuredClone({ ...B, ...base, ...P[k], ...own[k] })]))); }
 const FIST = .06, SZ = 2.15, FLOOR = -1.3, V = () => new T.Vector3(), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const X = V(), Y = V(), Z = V(), D = V(), K = V(), M = new T.Matrix4(), Q = new T.Quaternion(), QI = new T.Quaternion(), E = new T.Euler();
 const SNAP = { shield:.55, hook:.7, reel:.55, swing:.5, reeled:.6, swung:.45 }, CARRIED = new Set(['hurled', 'reeled', 'swung', 'zip', 'dash', 'super', 'chase', 'down']);
 const JOINTS = ['p','c','h','sR','sL','eR','eL','hR','hL','qR','qL','kR','kL','fR','fL'];
+const STEP = new Set(['raise', 'poise', 'fling', 'reapw', 'shoot', 'nova']); // states you can walk in
 export class Figure {
   constructor(scene, i, res, alt = 0) {
     this.i = i; this.col = LOOKS[alt][i]; this.root = new T.Group(); this.air = structuredClone(POSES[i].idle); scene.add(this.root); this.P = POSES[i]; this.pose = structuredClone(this.P.idle); this.live = structuredClone(this.P.idle); this.flow = V(); this.q = new T.Quaternion(); this.lastT = -1;
@@ -177,7 +179,7 @@ export class Figure {
     if (f.state === 'rapid') return this.rapid(f, sim);
     if (f.state === 'atk') { const w = f.f < f.m.s - (f.m.range ? 4 : 0) && !f.done, /* a weapon starts round early, so the blade is there when the hit lands */ N = f.m.pose ?? (f.mid === 'counter' ? 'launch' : f.mid), L = f.m.looks; if (w) return [P[L?.[0] ?? N + 'w'] ?? P.l1w, .5]; if (f.f > f.m.s + f.m.a + f.m.r * .6) return [f.ground ? P.idle : P.fall, .2]; return [P[L?.[1] ?? N + 'h'] ?? P.l1h, .85]; }
     if (f.state === 'flurry') return [[P.l1h, P.l2h, P.l3h][Math.floor(f.f / 6) % 3], f.f % 6 < 2 ? .85 : .4];
-    if (f.state !== 'idle' && P[f.state]) return [P[f.state], (f.state === 'hit' || f.state === 'hurled') && f.f < 3 ? .85 : SNAP[f.state] ?? .32];
+    if (f.state === 'nova') return [f.cut || f.let ? P.claph : P.clapw, .5]; if (f.state !== 'idle' && P[f.state]) return [P[f.state], (f.state === 'hit' || f.state === 'hurled') && f.f < 3 ? .85 : SNAP[f.state] ?? .32];
     if (!f.ground) return [f.vy > .1 ? P.rise : P.fall, .24]; const sp = Math.hypot(f.vx, f.vz), l = this.live;
     if (sp > .08) return [this.runCycle(sim, sp), .5];
     const w = Math.sin(sim.t / 48 * Math.PI * 2) * .03, I = P.idle; for (const j in I) for (let n = 0; n < 3; n++) l[j][n] = I[j][n]; l.p[1] += w * .5; l.c[1] += w; l.h[1] += w * 1.2; l.hR[1] += w * 1.8; l.hL[1] += w * 1.8; return [l, .28];
@@ -197,6 +199,10 @@ export class Figure {
     const right = Math.floor(f.f / 3) % 2 === 0, tw = right ? .3 : -.3, [cx, cy] = l.c; l.s[0] = tw; l.s[1] = 0; l.s[2] = 1; l.g[0] = 1; l.g[1] = l.g[2] = 0;
     for (const [S, z, on] of [['R', 1, right], ['L', -1, !right]]) { const e = l['e' + S], h = l['h' + S]; e[0] = cx + .3; e[1] = cy - .5; e[2] = z * .8; h[0] = cx + (on ? 1.16 : .56); h[1] = cy + (on ? .2 : .34); h[2] = z * (on ? .16 : .3); } return [l, .75];
   }
+  steps(t, f) { // moving while something is held: the top half keeps its pose and the feet walk underneath it, whichever way you are going
+    const w = this.walking ??= structuredClone(t), sp = Math.hypot(f.vx, f.vz), ahead = (f.vx * f.fx + f.vz * f.fz) / sp, side = (f.vz * f.fx - f.vx * f.fz) / sp, far = clamp(sp * 2.4, .26, .6), a = this.pace = (this.pace ?? 0) + clamp(sp / (far * SZ), .1, .34), bob = Math.abs(Math.sin(a)) * .06; for (const j in t) for (let n = 0; n < 3; n++) (w[j] ??= [0, 0, 0])[n] = t[j][n];
+    for (const j of JOINTS) if (w[j] && !/^[fkqs]/.test(j)) w[j][1] += bob; for (const [S, z] of [['R', 1], ['L', -1]]) { const b = a + (z > 0 ? 0 : Math.PI), go = Math.cos(b) * far, up = Math.max(0, -Math.sin(b)), x = w.p[0] + go * ahead, y = w.p[2] + z * .3 + go * side * .8; w['f' + S] = [x, -1.2 + up * .34, y]; w['k' + S] = [x + .8, -.35 + up * .2, y + z * .2]; w['t' + S] = [1, -up * .5, z * .2]; } return w;
+  }
   airLegs(t, f, sim) { // off the ground, any foot the pose plants on the floor hangs instead: tucked on the way up, trailing on the way down, kicked back by recoil
     if (f.ground || CARRIED.has(f.state)) return t; const a = this.air, up = clamp(f.vy / .6, -1, 1) * .5 + .5, kick = f.state === 'recoil' ? Math.max(0, 1 - f.f / 14) : 0, [px, py] = t.p, w = Math.sin(sim.t * .13) * .05, mix = (d, u) => d + (u - d) * up, set = (j, x, y, z) => { a[j][0] = x; a[j][1] = y; a[j][2] = z; }; let any = false;
     for (const S of ['R', 'L']) { const z = S === 'R' ? 1 : -1, foot = t['f' + S]; if (foot[1] > -1.05 || t['t' + S][1] < -.78) continue; if (!any) { any = true; for (const j in t) for (let n = 0; n < 3; n++) a[j][n] = t[j][n]; }
@@ -206,11 +212,11 @@ export class Figure {
   }
   orient(f, sim) {
     const sp = Math.hypot(f.vx, f.vy, f.vz) || 1, rise = clamp(f.vy / sp, -1, 1); let yaw = Math.atan2(-f.fz, f.fx), pitch = 0;
-    if (f.state === 'hurled') { if (Math.hypot(f.vx, f.vz) >= .15) yaw = Math.atan2(f.vz, -f.vx); pitch = -Math.asin(rise); } else if (f.state === 'reeled' && Math.hypot(f.vx, f.vz) >= .15) { yaw = Math.atan2(-f.vz, f.vx); pitch = Math.asin(rise); } else if (f.state === 'swung' && sim.f) { const o = sim.f[1 - f.i], x = o.x - f.x, z = o.z - f.z; if (x || z) { yaw = Math.atan2(-z, x); pitch = Math.atan2(o.y - f.y, Math.hypot(x, z)); } } else if (f.state === 'zip' || f.state === 'dash' || f.state === 'super' || f.state === 'chase') pitch = Math.asin(rise); else if (f.state === 'atk' && f.f < f.m.s) pitch = clamp(f.vy * .4, -.7, .7);
+    if (f.state === 'hurled') { if (Math.hypot(f.vx, f.vz) >= .15) yaw = Math.atan2(f.vz, -f.vx); pitch = -Math.asin(rise); } else if (f.state === 'reeled' && Math.hypot(f.vx, f.vz) >= .15) { yaw = Math.atan2(-f.vz, f.vx); pitch = Math.asin(rise); } else if (f.state === 'swung' && sim.f) { const o = sim.f[1 - f.i], x = o.x - f.x, z = o.z - f.z; if (x || z) { yaw = Math.atan2(-z, x); pitch = Math.atan2(o.y - f.y, Math.hypot(x, z)); } } else if (f.state === 'zip' || f.state === 'dash' || f.state === 'super' || f.state === 'chase') pitch = Math.asin(rise); else if (f.state === 'grind') pitch = f.climb ? 1.2 : clamp(f.vy * .6, -.6, .6); else if (this.i === 12 && !f.ground) pitch = f.state === 'free' && f.vy > .5 && Math.hypot(f.vx, f.vz) < .5 ? 1.3 : clamp(f.vy * .7, -.8, .8); else if (f.state === 'atk' && f.f < f.m.s) pitch = clamp(f.vy * .4, -.7, .7);
     this.q.setFromEuler(E.set(0, yaw, pitch, 'YXZ'));
   }
   tick(f, sim) {
-    let [goal, k] = this.target(f, sim); if (this.kit?.live) goal = this.kit.live(goal, f, sim, this) ?? goal; const t = this.airLegs(goal, f, sim); for (const j in this.pose) for (let n = 0; n < 3; n++) this.pose[j][n] += (t[j][n] - this.pose[j][n]) * k;
+    let [goal, k] = this.target(f, sim); if (this.kit?.live) goal = this.kit.live(goal, f, sim, this) ?? goal; if (STEP.has(f.state) && f.ground && Math.hypot(f.vx, f.vz) > .05) { goal = this.steps(goal, f); k = Math.max(k, .5); } const t = this.airLegs(goal, f, sim); for (const j in this.pose) for (let n = 0; n < 3; n++) this.pose[j][n] += (t[j][n] - this.pose[j][n]) * k;
     D.set(-f.vx - f.fx * .1, -f.vy * .9, -f.vz - f.fz * .1); this.flow.lerp(D, .2); this.orient(f, sim); this.solve(); this.cloth(f, sim.t);
   }
   // ---- cloth: every plate and spike keeps a direction in the world and swings toward its rest pose plus the wind
@@ -242,31 +248,17 @@ export class Figure {
     if (w.fan) w.m.forEach((m, i) => { const a = (i - (w.fan.n - 1) / 2) * w.fan.step * p.o[L ? 2 : 1]; m.quaternion.copy(w.q).multiply(Q.setFromAxisAngle(K.set(0, 0, 1), a)); m.position.copy(w.at).addScaledVector(K.set(0, 0, 1).applyQuaternion(w.q), (i % 2 - .5) * .02); });
   }
   blades() { // every cutting edge in world space, [inner, outer], for the swing ribbons
-    this.root.updateMatrixWorld(); if (this.two) { if (this.ball) { const c = this.ball.getWorldPosition(V()), r = this.two.ball * this.sz; return [[c.clone().add(K.set(0, -r, 0)), c.clone().add(K.set(0, r, 0))]]; } const e = this.two.edge ?? [[0, .6, 0], [0, 1.6, 0]]; return [e.map(q => V().fromArray(q).applyMatrix4(this.w.matrixWorld))]; }
+    this.root.updateMatrixWorld(); if (this.two) { const e = this.two.edge ?? [[0, .6, 0], [0, 1.6, 0]]; return [e.map(q => V().fromArray(q).applyMatrix4(this.w.matrixWorld))]; }
+    if (!this.wp.length) return ['R', 'L'].map(S => this.i === 12 ? 'fore' + S : 'foot' + S).map(k => [[0, -.1, 0], [.3, .1, 0]].map(q => V().fromArray(q).applyMatrix4(this.m[k].matrixWorld))); // bare hands and feet leave a ribbon too
     return this.wp.map(w => [w.base, w.tip].map(q => V().fromArray(Array.isArray(q) ? q : [0, q ?? 1, 0]).applyMatrix4(w.m[0].matrixWorld)));
   }
   // ---- weapons. The main hand carries it, the off hand is solved to a point on the haft (sliding toward the main hand if it cannot reach)
   arm(w, make, res) {
     this.w = make(w.geo); this.wl = [];
-    if (w.chain) { const q = w.linkLen, b = .022, bar = (y0, y1, z0, z1) => [0, [[b,y0,z0],[-b,y0,z0],[b,y1,z1],[-b,y1,z1],[b,y0 + (z0 === z1 ? 0 : b * 2),z0 - (z0 === z1 ? Math.sign(z0) * b * 2 : 0)],[-b,y0 + (z0 === z1 ? 0 : b * 2),z0 - (z0 === z1 ? Math.sign(z0) * b * 2 : 0)],[b,y1 - (z0 === z1 ? 0 : -b * 2),z1 - (z0 === z1 ? Math.sign(z0) * b * 2 : 0)],[-b,y1 - (z0 === z1 ? 0 : -b * 2),z1 - (z0 === z1 ? Math.sign(z0) * b * 2 : 0)]]];
-      const h = q * .66, g = .13, end = s => [0, [[b,s * h,-g * .5],[b,s * h,g * .5],[-b,s * h,-g * .5],[-b,s * h,g * .5],[b,s * (h - .06),-g * .4],[b,s * (h - .06),g * .4],[-b,s * (h - .06),-g * .4],[-b,s * (h - .06),g * .4],[b,s * (h - .07),-g],[b,s * (h - .07),g],[-b,s * (h - .07),-g],[-b,s * (h - .07),g]]], link = [bar(-h + .06, h - .06, g, g), bar(-h + .06, h - .06, -g, -g), end(1), end(-1)];
-      this.links = Array.from({ length:40 }, () => make(link));
-      const r = w.ball, f = (1 + Math.sqrt(5)) / 2, ico = [], sph = (v, k) => { const l = Math.hypot(...v); return v.map(a => a / l * r * k); }; for (const a of [-1, 1]) for (const c of [-f, f]) ico.push([0, a, c], [a, c, 0], [c, 0, a]);
-      const core = [...ico.map(v => sph(v, 1))]; for (let i = 0; i < 12; i++) for (let j = i + 1; j < 12; j++) { const d = Math.hypot(...ico[i].map((a, n) => a - ico[j][n])); if (d < 2.1) core.push(sph(ico[i].map((a, n) => a + ico[j][n]), .985)); }
-      const list = [[4, core]]; for (let i = 0; i < 12; i++) { const at = (t, h, k) => { const c = Math.sqrt(1 - h * h) * r * k, a = (t + h * .9) / 12 * Math.PI * 2; return [Math.cos(a) * c, h * r * k, Math.sin(a) * c]; }; list.push([i % 2 ? 0 : 1, [at(i, -.15, 1.04), at(i + 1, -.15, 1.04), at(i, .15, 1.04), at(i + 1, .15, 1.04), at(i, -.15, .8), at(i + 1, .15, .8)]]); }
-      list.push([0, [[.13,r * 1.02,.13],[-.13,r * 1.02,.13],[.13,r * 1.02,-.13],[-.13,r * 1.02,-.13],[.07,r * 1.28,.07],[-.07,r * 1.28,.07],[.07,r * 1.28,-.07],[-.07,r * 1.28,-.07]]]); this.ball = make(list, 9); }
-    if (w.city) { const { n, h, c, y, has } = w.city, L = { wall:[], inner:[], mid:[], hot:[] }, seen = new Set(), DIRS = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]; // the same rule the city uses: outside faces dark with blue lines, broken faces hot
-      for (let j = 0; j < h; j++) for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) if (has(i, j, k)) for (const D of DIRS) { if (has(i + D[0], j + D[1], k + D[2])) continue; const q = [i + D[0], j + D[1], k + D[2]], broken = q.every((v, a) => v >= 0 && v < [n, h, n][a]) || q[1] < 0, ax = D.findIndex(Boolean), u = (ax + 1) % 3, v = (ax + 2) % 3, c0 = [i, j, k]; if (D[ax] > 0) c0[ax]++; const cs = [[0,0],[1,0],[1,1],[0,1]].map(([a, b]) => { const e = [...c0]; e[u] += a; e[v] += b; return e; }), P = cs.map(e => [(e[0] - n / 2) * c, y + e[1] * c, (e[2] - n / 2) * c]); for (const t of [0,1,2,0,2,3]) (broken ? L.inner : L.wall).push(...P[t]); for (let e = 0; e < 4; e++) { const key = cs[e].map((a, d) => a + cs[(e + 1) % 4][d]).join() + broken; if (seen.has(key)) continue; seen.add(key); (broken ? L.hot : L.mid).push(...P[e], ...P[(e + 1) % 4]); } }
-      for (const [k, col] of [['wall', 0x0b1424], ['inner', 0x4a2208]]) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(L[k], 3)); const m = new T.Mesh(g, new T.MeshBasicMaterial({ color:col, side:2, fog:false, polygonOffset:true, polygonOffsetFactor:1, polygonOffsetUnits:1 })); m.frustumCulled = false; this.w.add(m); }
-      for (const [k, col, lw] of [['mid', new T.Color(0x5fa6d2), 1.5], ['hot', new T.Color(0xffa63d).multiplyScalar(1.5), 2.6]]) { const g = new LineSegmentsGeometry(); g.setPositions(L[k]); const mat = new LineMaterial({ color:col, linewidth:lw, fog:false, resolution:res }), l = new LineSegments2(g, mat); l.frustumCulled = false; this.w.add(l); this.wl.push(mat); } }
   }
   grip() {
     const p = this.pose, J = this.J, d = this.d, w = d.weapon, full = (d.armL ?? d.arm)[0] + (d.armL ?? d.arm)[1]; Y.fromArray(p.w).normalize(); Z.fromArray(p.we).cross(Y); this.basis(this.w, J.hR, 'z'); this.wd ??= V(); this.wd.copy(Y); if (p.sl) this.w.position.addScaledVector(this.wd, -p.sl[0]); // sl: how far up the haft the main hand has slid
     if (Math.abs(p.off[0]) > .05) { let o = p.off[0]; for (let n = 0; n < 40 && K.copy(J.hR).addScaledVector(this.wd, o).distanceTo(J.sL) > full * 1.04; n++) o -= Math.sign(o) * .03; this.offHand = (this.offHand ?? V()).copy(J.hR).addScaledVector(this.wd, o); this.offAt = o; } else this.offHand = null;
-    if (w.chain) { // links ride a curve from the end of the grip to the ball
-      const a = V().copy(J.hR).addScaledVector(this.wd, .2), b = V().fromArray(p.b), m = V().fromArray(p.bm); b.y -= d.drop ?? 0; m.y -= d.drop ?? 0; const cur = new T.QuadraticBezierCurve3(a, m, b), L = cur.getLength() - w.ball * 1.2, n = Math.min(this.links.length, Math.max(2, Math.round(L / w.linkLen))), tot = cur.getLength(), t = V();
-      this.links.forEach((l, i) => { l.visible = i < n; if (i >= n) return; const u = (i + .5) / n * L / tot; cur.getPointAt(u, l.position); cur.getTangentAt(u, t); Y.copy(t); Z.set(0, 0, 1); if (Math.abs(Y.z) > .9) Z.set(1, 0, 0); X.crossVectors(Y, Z).normalize(); const q = i % 2 ? 1.25 : -.3; Z.crossVectors(X, Y).multiplyScalar(Math.cos(q)).addScaledVector(X, Math.sin(q)); this.basis(l, V().copy(l.position), 'z'); });
-      cur.getTangentAt(1, t); Y.copy(t).negate(); Z.set(.3, .5, 1); this.basis(this.ball, b, 'z'); }
   }
   // a point on the weapon in the world: x toward the cutting edge, y along the haft
   weaponAt(x, y, z = 0) { this.root.updateMatrixWorld(); return V().set(x, y, z).applyMatrix4(this.w.matrixWorld); }
@@ -290,7 +282,6 @@ export class Figure {
       Y.copy(t.d).applyQuaternion(QI); const room = (low - o.position.y) / t.len; if (Y.y < room) { const h = Math.hypot(Y.x, Y.z) || 1, y = clamp(room, -.98, .98), r = Math.sqrt(1 - y * y) / h; Y.set(Y.x * r, y, Y.z * r); } // plates slide along the floor, never through it
       Z.set(0, 0, 1); if (Math.abs(Y.z) > .95) Z.set(1, 0, 0); X.crossVectors(Y, Z).normalize(); Z.crossVectors(X, Y); K.copy(X); const c = Math.cos(t.roll), s = Math.sin(t.roll); X.multiplyScalar(c).addScaledVector(Z, s); Z.multiplyScalar(c).addScaledVector(K, -s); o.quaternion.setFromRotationMatrix(M.makeBasis(X, Y, Z)); t.tip.copy(o.position).addScaledVector(Y, t.len * .86);
     }
-    if (this.two?.city) this.w.visible = f.slab == null || f.slab > 0;
     const on = f.state === 'shield'; this.shield.visible = on; if (on) { this.shield.position.set(f.x, f.y + 2.8, f.z); this.shield.rotation.y = sim.t * .02; this.shield.scale.setScalar(.82 + f.en * .0025 + (f.f < 8 ? .12 : 0)); this.shieldL.material.linewidth = f.f < 8 ? 3 : 1.4; }
   }
   joint(j) { this.root.updateMatrixWorld(); return (this.J[j]?.clone() ?? V()).applyMatrix4(this.root.matrixWorld); }

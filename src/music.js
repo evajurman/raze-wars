@@ -6,7 +6,7 @@ export const MIX = { all:{ master:1, thump:1 }, f:Array.from({ length:12 }, plai
 export function loadMix(m) { if (!m) return; Object.assign(MIX.all, m.all); m.f?.forEach?.((o, i) => o && MIX.f[i] && Object.assign(MIX.f[i], o)); } // a file saved when there were four fighters simply leaves the rest as they are
 export const resetMix = c => Object.assign(MIX.f[c], plain());
 export const BAND = [0, 1, 2, 3, 3, 1, 1, 2, 0, 1, 2, 1], band = f => f?.c ?? 0; // every fighter has a band: the first four here, the rest in bands.js. BAND: whose sound to borrow for the few events a melee fighter has no sound of their own for
-const SHOTS = new Set(['sweep', 'weapon', 'cut', 'draw', 'echo', 'echohit', 'fan', 'fancall', 'fancatch', 'reap', 'reaped', 'finfire', 'finboom', 'fincharge', 'shot', 'lock', 'blast', 'salvo', 'hook', 'latch', 'grab']);
+const SHOTS = new Set(['sweep', 'weapon', 'rubble', 'lob', 'wind', 'nova', 'notch', 'timber', 'howl', 'unwolf', 'echo', 'echohit', 'fan', 'fancall', 'fancatch', 'reap', 'reaped', 'finfire', 'finboom', 'fincharge', 'shot', 'lock', 'blast', 'salvo', 'hook', 'latch', 'grab']);
 const OWN = new Set(['boom', 'fizz']); // counted as weapon sounds for the melee fighters only
 const hz = n => 440 * 2 ** ((n - 69) / 12), ROOTS = [40, 40, 36, 43], SCALE = [0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24];
 export class Music {
@@ -20,8 +20,8 @@ export class Music {
   // ---- mixer previews: work any time, even with the game paused
   preview(what, c) { this.unlock(); const go = () => { const t = this.ac.currentTime + .05; this.volume(); if (what === 'note') for (let i = 0; i < 4; i++) this.note({ c, n:i }, t + i * .2, 40); if (what === 'big') this.note({ c, n:4, big:1 }, t, 40); if (what === 'hurt') for (let i = 0; i < 3; i++) this.hurt(c, t + i * .3, i === 2 ? 1.5 : .8, this.sfx);
       if (what === 'shot') { const f = [{ c }, { c }], sim = { f }, e = { by:0, on:1, x:0, y:0, z:0, n:6, r:2 }; for (const [k, d, o] of [[['shot', 0], ['blast', 500]], [['shot', 0], ['salvo', 500]], [['hook', 0], ['latch', 350], ['grab', 800]], [['shot', 0], ['shot', 100], ['shot', 200], ['shot', 300], ['shot', 400]],
-          [['fan', 0], ['fan', 200], ['fancall', 600], ['fancatch', 900], ['hold', 1200]], [['sweep', 0], ['hold', 500], ['draw', 1100], ['cut', 1200]], [['sweep', 0], ['hold', 600], ['sweep', 1100, 1]], [['sweep', 0], ['echo', 400], ['echo', 600, 2], ['echohit', 1000], ['echohit', 1200, 2]],
-          [['sweep', 0], ['hold', 500], ['jump', 800], ['dash', 1200], ['sweep', 1400, 1]], [['sweep', 0], ['hold', 500], ['hook', 1100], ['boom', 1400]], [['sweep', 0], ['hold', 500], ['reap', 1200], ['reaped', 1500]], [['sweep', 0], ['hold', 500], ['grab', 900], ['boom', 1500]]][c]) setTimeout(() => this.event({ ...e, k:k === 'hold' ? 'weapon' : k, id:k, rapid:1, big:o === 1, n:c > 3 ? o ?? 1 : e.n, r:c > 3 ? 7 : e.r }, sim), d); }
+          [['fan', 0], ['fan', 200], ['fancall', 600], ['fancatch', 900], ['hold', 1200]], [['hold', 0], ['howl', 500], ['unwolf', 1700]], [['sweep', 0], ['notch', 60], ['hold', 500], ['timber', 1100], ['sweep', 1500, 1]], [['sweep', 0], ['echo', 400], ['echo', 600, 2], ['echohit', 1000], ['echohit', 1200, 2]],
+          [['sweep', 0], ['hold', 500], ['jump', 800], ['dash', 1200], ['sweep', 1400, 1]], [['sweep', 0], ['hold', 500], ['dash', 900], ['sweep', 1300, 1]], [['sweep', 0], ['hold', 500], ['reap', 1200], ['reaped', 1500]], [['rubble', 0], ['lob', 400], ['hold', 800], ['nova', 1400]]][c]) setTimeout(() => this.event({ ...e, k:k === 'hold' ? 'weapon' : k, id:k, rapid:1, big:o === 1, n:c > 3 ? o ?? 1 : e.n, r:c > 3 ? 7 : e.r }, sim), d); }
       if (what === 'track') { const keep = [this.sides, this.lead, this.heat, this.queue, this.on, this.quiet]; this.queue = []; this.on = true; this.quiet = false; for (let i = 0; i < 32; i++) { this.sides = [c, (c + 1) % 4]; this.lead = 0; this.heat = .75; this.play(i, t + i * .1); } [this.sides, this.lead, this.heat, this.queue, this.on, this.quiet] = keep; } }; this.ac.resume().then(go); }
   blip(loud) { if (this.ac?.state === 'running') this.osc(this.ac.currentTime, 'square', loud ? 330 : 700, loud ? 660 : 900, loud ? .14 : .05, loud ? .2 : .06, this.sfx, 3000); }
   volume() { if (!this.ac) return; const t = this.ac.currentTime, k = v => (v / 10) ** 1.6; this.master.gain.setTargetAtTime(.55 * MIX.all.master * k(SET.master), t, .03); this.sfx.gain.setTargetAtTime(k(SET.sfx), t, .03); this.musK = k(SET.music); if (this.track != null) this.mus.gain.setTargetAtTime(this.track * this.musK, t, .03); }
@@ -102,15 +102,19 @@ export class Music {
       case 'clashend': this.hiss(t, 'lowpass', 1400, 1.6, 1, X); this.hiss(t, 'highpass', 2400, .7, .4, X); this.osc(t, 'sine', 100, 18, 1.7, 1, X); this.chord(t, 28, 1.2, .7); for (let i = 0; i < 6; i++) this.bell(t + i * .05, 88 - i * 5, .9, .1, this.echo); break;
       case 'sweep': { const h = e.r > 8.5 ? .7 : 1; this.hiss(t, 'bandpass', e.big ? 700 : 1300 * h, e.big ? .3 : .16, e.big ? .5 : .34, X); this.osc(t, 'sawtooth', 520 * h, 110, e.big ? .24 : .13, .07, X, 2600); break; }
       case 'weapon': if (e.id === 'hold') { this.osc(t, 'triangle', 150, 420, .22, .16, X); this.hiss(t, 'bandpass', 1100, .22, .18, X); } break;
-      case 'draw': this.hiss(t, 'highpass', 3800, .3, .4, X); this.osc(t, 'sawtooth', 2600, 300, .2, .12, X, 6000); break;
-      case 'cut': this.bell(t, 88, .9, .16, this.echo); this.bell(t, 95, .7, .1, X); break;
+      case 'rubble': for (let i = 0; i < Math.min(3, e.n ?? 1); i++) { this.osc(t + i * .04, 'triangle', 300 + i * 70, 190, .05, .2, X); this.hiss(t + i * .04, 'bandpass', 1100, .03, .22, X); } break; // stones clicking into place
+      case 'lob': this.hiss(t, 'bandpass', 600, .2, .6, X); this.osc(t, 'sine', 160, 60, .16, .4, X); break;
+      case 'wind': this.hiss(t, 'bandpass', 420, .45, .45, X); this.osc(t, 'sawtooth', 48, 130, .45, .2, X, 700); break;
+      case 'nova': this.hiss(t, 'lowpass', 1500, .5, .9, X); this.osc(t, 'sine', 120, 28, .55, .8, X); for (let i = 0; i < 4; i++) this.hiss(t + .05 + i * .05, 'bandpass', 900 + i * 300, .06, .3, X); break;
+      case 'notch': this.osc(t, 'triangle', 420, 300, .06, .5, X); this.hiss(t, 'bandpass', 900, .05, .4, X); this.bell(t, 71, .5, .08, X); break; // the blade bites, and the mark rings
+      case 'timber': for (const [i, n] of [40, 47, 52].entries()) this.osc(t + i * .03, 'sawtooth', hz(n), hz(n), .7, .14, X, 2400); this.osc(t, 'sine', 90, 34, .6, .6, X); this.hiss(t, 'lowpass', 500, .7, .5, X); break;
       case 'echohit': { const n = 64 + [0, 3, 7, 10, 12][e.n] ; this.osc(t, 'square', hz(n), hz(n), .16, .16, this.echo, 6000); this.bell(t, n + 12, .5, .16, X); this.hiss(t, 'highpass', 3000, .08, .3, X); break; }
       case 'fan': this.hiss(t, 'bandpass', 2400, .2, .3, X); this.osc(t, 'triangle', 700, 1500, .14, .1, X); break;
       case 'fancall': for (let i = 0; i < 3; i++) this.osc(t + i * .05, 'triangle', hz(76 + i * 5), hz(76 + i * 5), .12, .13, X); break;
       case 'reap': this.hiss(t, 'bandpass', 600, .45, .6, X); this.osc(t, 'sawtooth', 380, 70, .4, .14, X, 1800); break;
       case 'reaped': this.osc(t, 'sine', 900, 160, .4, .22, X); this.bell(t, 59, 1, .18, this.echo); this.bell(t + .06, 66, 1, .14, this.echo); break;
       case 'echo': this.osc(t, 'square', 1500, 500, .12, .07, this.echo, 5000); this.hiss(t, 'bandpass', 2600, .12, .2, X); break;
-      case 'fizz': this.hiss(t, 'bandpass', 700, .08, .3, X); this.osc(t, 'triangle', 220, 120, .1, .16, X); break; // not enough energy
+      case 'noburst': case 'fizz': this.hiss(t, 'bandpass', 700, .08, .3, X); this.osc(t, 'triangle', 220, 120, .1, .16, X); break; // not enough energy
       case 'eject': this.hiss(t, 'bandpass', 900, 1, .5, X); this.osc(t, 'sawtooth', 120, 900, .9, .14, X, 3500); break;
       case 'shatter': for (let i = 0; i < 16; i++) this.bell(t + i * .028 + (i % 3) * .01, 76 + (i * 7) % 24, .5, .09, i % 2 ? X : this.echo); this.hiss(t, 'highpass', 3200, .9, .6, X); this.hiss(t, 'lowpass', 800, .8, .8, X); this.osc(t, 'sine', 110, 24, .9, 1, X); break;
       case 'cave': this.hiss(t, 'lowpass', 420, 1.6, 1, X); this.osc(t, 'sine', 70, 18, 1.4, 1, X); for (let i = 0; i < 9; i++) this.hiss(t + .1 + i * .09, 'bandpass', 500 + (i * 311) % 700, .1, .3, X); break;

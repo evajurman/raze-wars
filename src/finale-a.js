@@ -1,4 +1,4 @@
-// The round-ending supers of TEMPO, SEVER, TIMBER and ECHO. See shows.js for the contract.
+// The round-ending supers of TEMPO, TIMBER and ECHO. See shows.js for the contract.
 // Clock: B counts sim frames like T, but keeps running through the short freezes a falling tower causes, so it never leaves the music. Beats: 18 42 66 90 114 138 162. Sixteenths: every 6.
 import { sin, cos, atan2, hypot, exp, pow } from './math.js';
 import { fanMesh } from './cast-a.js';
@@ -132,55 +132,6 @@ const TEMPO = {
   },
 };
 
-// ================================================================ SEVER: a slow walk, one draw, nothing. He puts the sword away on the beat, and then the whole district finds out
-const CUTS = 7, cutAt = i => 96 + i * 6;
-function severPlanes(n) { const [dx, dz] = n.d, [gx, gz] = n.g, sx = -dz, sz = dx, P = (a, b, y, up, sl) => { const q = unit([dx * a + sx * b, up, dz * a + sz * b]), p = [gx, y, gz]; return [q, dt(q, p), sl]; }; // tilt along the street, tilt across it, height over the victim
-  return [P(.08, .3, 9, 1), P(-.1, -.42, 13, 1), P(.35, .06, 17, 1), P(-.06, .62, 6, 1), P(.2, -.16, 21.5, 1), P(.25, 1, 20, .42), P(-.3, -1, 24, .36)]; }
-const slideOf = ([a], i, B) => { const t = Math.max(0, B - 138 - i * 1.2) / 24, s = pow(t, 1.7) * (a[1] > .7 ? 8.5 : 6.5), q = a[1] > .7 ? unit([a[1] * a[0], a[1] * a[1] - 1, a[1] * a[2]]) : [a[0] * .55, -.32, a[2] * .55]; return q.map(v => v * s); };
-const SEVER = {
-  place(sim, n, f) { n.d = aisle(sim, n, f, 26, 30); return [n.g[0] + n.d[0] * 16, 0, n.g[1] + n.d[1] * 16]; },
-  tick(sim, n, f, o, T, k) {
-    const { B, on, last } = clock(sim, n, T), { gx, gz } = k, [dx, dz] = n.d, gy = sim.groundH(gx, gz), at = (r, side = 0) => [gx + dx * r - dz * side, gz + dz * r + dx * side];
-    if (!n.b) { n.b = near(sim, n, 96).map(t => keep(t, 0)); n.pl = severPlanes(n); }
-    if (B < 64) { const r = 16 - (B - 18) * .235, [x, z] = at(r, 0); stand(f, x, sim.groundH(x, z), z, -dx, -dz); k.pose(['walk1', 'walk2', 'walk3', 'walk4'][Math.floor((B - 18) / 6) % 4], .2); if (on(24, 36, 48, 60)) k.fx('step', { y:f.y }); }
-    else { const [x, z] = at(B < 66 ? 5.2 : -9.5 - .7 * (1 - exp(-(B - 66) / 5)), 0); if (on(66)) { f.x = x; f.z = z; k.fx('draw', { x:gx, y:gy + 2.9, z:gz, dx, dz }); k.hit(); } stand(f, x, sim.groundH(x, z), z, -dx, -dz); n.ribbon = B >= 66 && B < 74 ? 1 : 0; k.pose(B < 66 ? 'sheathe' : B < 78 ? 'draw' : B < 90 ? 'sheath1' : 'rest', B < 66 ? .7 : B < 70 ? 1 : B < 78 ? .2 : B < 90 ? .16 : .55); }
-    // the victim gets up, takes the cut, and cannot work out what happened
-    k.foePose(B < 40 ? 'down' : B < 66 ? 'stagger' : B < 96 ? 'idle' : B < 138 ? 'hit' : 'hurled', B < 66 ? .1 : .16); o.ground = true; if (B >= 40) { o.fx = dx; o.fz = dz; if (B > 74 && B < 96) { o.fx = dx + -dz * sin((B - 74) * .3) * .8; o.fz = dz + dx * sin((B - 74) * .3) * .8; } } o.vx = o.vz = 0;
-    if (on(90)) { k.fx('click'); } for (let i = 0; i < CUTS; i++) if (on(cutAt(i))) { k.fx('line', { n:i, x:gx, y:gy + 3, z:gz }); k.hit(); }
-    if (on(138)) { for (const b of n.b) { hush(sim, b); b.cut = 1; } k.fx('open', { x:gx, y:gy + 4, z:gz }); } if (on(138, 144, 150, 156)) k.hit(); if (B > 138) o.y = gy + sin(ramp(B, 138, 168) * Math.PI) * 5;
-    if (last) settle(sim, n.b, () => n.pl, p => { const q = [...p]; n.pl.forEach((P, i) => { if (dt(P[0], p) > P[1]) slideOf(P, i, B).forEach((v, a) => q[a] += v); }); q[1] = Math.max(1, q[1]); return q; }, 460);
-  },
-  cam(view, sim, n, k) {
-    const { V, G, A, h, s, up } = k, B = beat(sim, n);
-    if (B < 66) { const u = ramp(B, 18, 66), M = flat(G, h, -6 + u * 2.5, 2.9), c = [1, -1].map(q => M.clone().addScaledVector(s, q * (17 - u * 4)).setY(1.9)), q = seat(sim, n, 's1', c, [G, flat(G, h, -12, 3)]); return { id:'s1', p:c[q], t:M, fov:46, roll:0 }; }
-    if (B < 96) { const u = ramp(B, 66, 96), c = [1, -1].map(q => flat(G, h, 26 - u * 2, .9).addScaledVector(s, q * (6.4 - u))), q = seat(sim, n, 's2', c, [A, G]); return { id:'s2', p:c[q], t:flat(G, h, 7, 3.4), fov:46, roll:0 }; }
-    if (B < 138) { const u = ramp(B, 96, 138), c = [[31, 10, 6], [31, 10, -6], [33, 12, 0], [28, 24, 9]].map(([a, y, b]) => flat(G, h, a + u * 3, y + u * 3).addScaledVector(s, b)), q = seat(sim, n, 's3', c, [G, A]); return { id:'s3', p:c[q], t:up(G, 7), fov:62, roll:-.05 + u * .1 }; }
-    if (B < 150) { const u = ramp(B, 138, 150), c = [[26, 34, 15], [26, 34, -15], [-22, 34, 15], [-22, 34, -15]].map(([a, y, b]) => flat(G, h, a, y - u * 4).addScaledVector(s, b)), q = seat(sim, n, 's4', c, [G, A]); return { id:'s4', p:c[q], t:up(G, 3), fov:62, roll:.08 }; }
-    const u = ramp(B, 150, 162), c = [1, -1, .3].map(q => flat(G, h, 25 - u * 1.5, .7).addScaledVector(s, q * 4.4)), q = seat(sim, n, 's5', c, [A, G]); return { id:'s5', p:c[q], t:flat(G, h, 4, 7.4), fov:66, roll:0 }; // he has not even turned round
-  },
-  draw(view, sim, n, k, wire) {
-    if (!n.b) return; const { T3, V, G, col } = k, B = beat(sim, n), m = mem(n), gl = wire ? 0xffffff : col.glow;
-    const first = B - 66; if (first >= 0 && first < 26) { const q = k.prop('one', () => beam(k, 0xffffff)), a = V(...[n.d[0] * 60, 0, n.d[1] * 60]); bar(k, q, G.clone().add(a).setY(G.y + 2.2), G.clone().sub(a).setY(G.y + 1.6), .32 * pow(1 - first / 26, 2) + .015); show(q, 0xffffff, 1 - first / 28); }
-    const city = k.prop('city', () => new T3.Group()), lines = k.prop('lines', () => new T3.Group()); if (city.userData.n !== n) { wipe(view, city); for (const q of [...lines.children]) { view.free(q); q.material.dispose(); } city.userData.n = n; }
-    if (B > 24) work(m, function* () { const all = []; for (const b of n.b) { all.push(skin(b)); yield; } for (const [i, P] of n.pl.entries()) { const e = []; for (const s of all) { face(s, P, [], null, e); if (all.indexOf(s) % 6 === 5) yield; } m.edges ??= []; m.edges[i] = e; const l = fat(view, k, e.length ? e : [0,-9,0,0,-9,0], 0xffffff, 3); l.visible = false; lines.add(l); yield; } const sets = yield* carveCity(n.b, n.pl); m.groups = []; for (const [key, d] of sets) { const g = view.block(d); g.visible = false; city.add(g); m.groups.push([key, g]); yield; } }, B >= 138);
-    lines.children.forEach((l, i) => { const t = B - cutAt(i); l.visible = t >= 0 && B < 146; if (!l.visible) return; l.material.resolution.copy(view.res); const p = B < 138 ? 1 : 1 - (B - 138) / 8; l.material.color.set(t < 4 ? 0xffffff : gl); l.material.linewidth = t < 8 ? 7 - t * .5 : 3; l.material.opacity = p; if (B < 138) l.position.set(0, 0, 0); });
-    n.pl.forEach((P, i) => { const t = B - cutAt(i); if (t < 0 || t > 40) return; const w = k.prop('sheet' + i, () => new T3.Mesh(new T3.PlaneGeometry(1, 1), light(k, 0xffffff))), z = V(...P[0]); w.position.copy(G).addScaledVector(z, P[1] - z.dot(G)); w.quaternion.setFromUnitVectors(V(0, 0, 1), z); w.scale.set(170, 170, 1); show(w, gl, t < 10 ? .13 * (1 - t / 10) : 0); });
-    if (B >= 138) for (const [key, g] of m.groups ?? []) { g.visible = true; const d = [0, 0, 0]; n.pl.forEach((P, i) => { if (key[i] === '1') slideOf(P, i, B).forEach((v, a) => d[a] += v); }); g.position.set(...d); }
-  },
-  event(view, e, sim, { R }) {
-    const c = view.who(sim, e.by).glow, { x, y, z } = e;
-    switch (e.id) { case 'step': view.ring(x, y + .25, z, 4.5, c, [0, 1, 0], 22); break; case 'draw': view.star(x, y, z, 4.2); view.sparks(x, y, z, 30, 1.6, 0xffffff, [-e.dx * 1.4, 0, -e.dz * 1.4], 18); view.shake = 5; break;
-      case 'click': view.ring(x, y, z, 6, 0xffffff, null, 16); view.ring(x, y - 2.6, z, 60, c, [0, 1, 0], 48); break;
-      case 'line': view.sparks(x, y, z, 16, 1.4, c, null, 16); view.shake = 3 + e.n; break;
-      case 'open': view.shake = 22; view.ring(x, y, z, 70, 0xffffff, [0, 1, 0], 34); view.ring(x, y, z, 46, c, [0, 1, 0], 30); for (const t of sim.fin.b) for (let i = 0; i < 3; i++) view.sparks(t.x + R(-5, 5), R(4, t.h * 2.5), t.z + R(-5, 5), 3, .7, i ? 0xffa63d : c, null, 30); break; }
-  },
-  sound(m, e, t, X) {
-    switch (e.id) { case 'step': m.hiss(t, 'lowpass', 420, .07, .35, X); m.osc(t, 'sine', 90, 50, .09, .3, X); break; case 'draw': m.hiss(t, 'highpass', 5200, .5, .55, X); m.osc(t, 'sine', 2600, 3900, .5, .12, X); m.osc(t, 'sine', 5230, 5200, 1.3, .05, X); break;
-      case 'click': m.osc(t, 'square', 2300, 900, .025, .5, X, 7000); m.osc(t + .03, 'square', 1500, 420, .04, .45, X, 5000); m.bell(t, 98, 1.4, .1, X); break; case 'line': m.osc(t, 'sine', 3000 + e.n * 260, 2900 + e.n * 260, .35, .12, X); m.hiss(t, 'highpass', 6000, .09, .4, X); break;
-      case 'open': m.hiss(t, 'lowpass', 500, 1.1, .9, X); m.osc(t, 'sine', 80, 26, 1, .8, X); for (const f of [2093, 2637, 3136]) m.osc(t, 'sine', f, f * .98, .9, .05, X); break; }
-  },
-};
-
 // ================================================================ TIMBER: three strokes, the tallest building in reach comes down, he catches it, and uses it
 const CHOPS = [42, 66, 90], LAND = 161;
 function trunk(n, B) { // where the building is: base centre, angle along the line to the victim (0 lying back over his shoulder, 90 upright, 180 pointing at them), and its turn about its own length
@@ -304,4 +255,4 @@ const ECHO = {
       case 'merge': m.hiss(t, 'bandpass', 900, .5, .7, X); m.osc(t, 'sawtooth', 120, 1500, .48, .14, X, 4000); break; case 'one': for (const v of [52, 59, 64, 71]) m.osc(t, 'sawtooth', hz(v), hz(v), .45, .1, X, 5000); m.osc(t, 'sine', 140, 40, .3, .7, X); break; }
   },
 };
-export const SHOWS_A = { 4:TEMPO, 5:SEVER, 6:TIMBER, 7:ECHO };
+export const SHOWS_A = { 4:TEMPO, 6:TIMBER, 7:ECHO };

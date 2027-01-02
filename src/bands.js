@@ -6,13 +6,13 @@
 //   body(m, t, v, X)                 what they sound like when hit
 //   on            their own weapon sounds, by event name: (m, e, t, X). Anything missing uses the common sound in music.js
 // Everything stays on the root and its 3 5 7 10 12, so any two bands can play at once, and everything starts exactly on its sixteenth.
+import { howl } from './finale-c.js';
 const hz = n => 440 * 2 ** ((n - 69) / 12), at = (s, list) => list.includes(s);
 const tone = (m, t, type, n, d, v, to, cut) => m.osc(t, type, hz(n), hz(n), d, v, to, cut);
 const boom = (m, t, f, d, v, to, low = 40) => m.osc(t, 'sine', f, low, d, v, to);
 const pluck = (m, t, n, d, v, to, cut = 5200) => { tone(m, t, 'sawtooth', n, d, v, to, cut); tone(m, t, 'triangle', n, d * 1.3, v * .8, to); m.hiss(t, 'bandpass', 3000, .012, v * .5, to); }; // a string and the nail on it
 const wood = (m, t, f, v, to) => { m.osc(t, 'triangle', f, f * .72, .045, v, to); m.hiss(t, 'bandpass', f * 2.1, .016, v * .7, to); };
 const clang = (m, t, f, d, v, to) => { for (const [k, q] of [[1, 1], [1.52, .7], [2.24, .45]]) m.osc(t, 'sine', f * k, f * k * .995, d * q, v * q, to); }; // struck metal
-const rattle = (m, t, n, gap, v, to, f = 2900) => { for (let i = 0; i < n; i++) m.hiss(t + i * gap, 'bandpass', f * [1, .8, 1.15, .7][i % 4], .03, v * (1 - i / n * .5), to); }; // chain links
 const organ = (m, t, n, d, v, to) => { tone(m, t, 'sine', n, d, v, to); tone(m, t, 'triangle', n + 12, d, v * .5, to); tone(m, t, 'sine', n + 19, d * .8, v * .3, to); };
 const harpsi = (m, t, n, d, v, to) => { tone(m, t, 'sawtooth', n, d, v, to, 6500); tone(m, t, 'square', n + 12, d * .6, v * .3, to, 5200); };
 const box = (m, t, n, d, v, to) => { tone(m, t, 'sine', n, d, v, to); tone(m, t, 'sine', n + 24, d * .3, v * .22, to); }; // music box tine
@@ -43,27 +43,27 @@ export const BANDS = {
       sweep(m, e, t, X) { for (let i = 0; i < 3; i++) m.hiss(t + i * .03, 'bandpass', 1000 + i * 350, .07, e.big ? .5 : .45, X); if (e.big) pluck(m, t, 52, .3, .1, X); },
       dash(m, e, t, X) { m.hiss(t, 'bandpass', 1300, .14, .26, X); wood(m, t, 1300, .16, X); wood(m, t + .05, 1500, .12, X); },
     } },
-  // SEVER: the space between two cuts. Drums and silence, a koto, and steel left ringing.
+  // FANG: a hunt by night. Skin drums in a rolling three against the four, a low drone, a bamboo flute, and now and then something answers from far off.
   5:{ kick:0,
     play(m, s, bar, t, root, h, v) {
-      const drum = (f, d, q) => { boom(m, t, f, d, q * v, m.mus, 50); m.osc(t, 'triangle', f * 1.9, 90, d * .4, q * .35 * v, m.mus); m.hiss(t, 'lowpass', 700, .06, q * .7 * v); };
-      if (s === 0) drum(135, .5, 1); if (s === 8) drum(125, .4, .72); if (bar % 2 ? at(s, [6, 11, 14]) : s === 14) drum(165, .24, .5); if (bar % 4 === 3 && s > 11) drum(165 + s * 4, .16, .4); if (at(s, [4, 12])) { wood(m, t, 820, .4 * v); m.hiss(t, 'bandpass', 1900, .07, .22 * v); }
-      if (h > .45 && s % 2 === 0) m.hiss(t, 'highpass', 7000, .02, .08 * v); if (at(s, [0, 8]) || bar % 2 && s === 11) tone(m, t, 'sawtooth', root + (s === 11 ? -2 : 0), s === 11 ? .24 : .5, .32 * v, m.mus, 900);
-      const a = [[0, , , 7, , , 12, , , , 10, , 7, , , ], [15, , , 12, , , 10, , , , 7, , , , 3, 5]][bar % 2][s]; if (a != null && h > .12) { pluck(m, t, root + 24 + a, .34, .1 * v, m.mus, 4200); if (s === 0) pluck(m, t, root + 12 + a, .5, .07 * v, m.mus, 3000); }
-      if (s === 0 && bar % 2 === 0) { clang(m, t, hz(root + 31), 2.2, .05 * v, m.mus); clang(m, t, hz(root + 31) * 1.004, 2.2, .035 * v, m.mus); }
+      const skin = (f, d, q) => { boom(m, t, f, d, q * v, m.mus, 46); m.osc(t, 'triangle', f * 2.1, f, d * .3, q * .3 * v, m.mus); m.hiss(t, 'lowpass', 900, .04, q * .5 * v); };
+      if (at(s, [0, 8])) skin(128, .42, s ? .8 : 1); if (at(s, bar % 2 ? [3, 6, 11, 14] : [3, 6, 10, 13])) skin(190, .18, .5); if (bar % 4 === 3 && s > 11) skin(170 + s * 6, .14, .46); if (at(s, [4, 12])) { wood(m, t, 760, .36 * v); m.hiss(t, 'bandpass', 1700, .09, .34 * v); }
+      if (h > .3 && s % 2 === 0) m.hiss(t, 'highpass', 7500, s % 4 ? .03 : .015, .1 * v); if (at(s, [0, 3, 6, 8, 11, 14])) tone(m, t, 'sawtooth', root + (s === 14 ? -2 : 0), .15, .34 * v, m.mus, 1000);
+      const a = [[0, , , 3, , , 7, , , 10, , 7, , , 5, ], [12, , , 10, , , 7, , 10, , , 7, , 5, 3, ]][bar % 2][s]; if (a != null && h > .12) { tone(m, t, 'triangle', root + 24 + a, .26, .2 * v); tone(m, t, 'sine', root + 36 + a, .2, .05 * v); m.hiss(t, 'bandpass', hz(root + 36 + a), .07, .14 * v); } // breath and note
+      if (s === 8 && bar % 4 === 1) { wail(m, t, root + 24, root + 36, 1.1, .05 * v, m.mus); wail(m, t + .1, root + 24, root + 36, 1.1, .03 * v, m.echo); }
     },
     tune(m, k, big, t, root) {
-      if (big) { boom(m, t, 130, .45, .55, m.sfx, 48); for (const [i, c] of [0, 7, 12].entries()) pluck(m, t + i * .012, root + 12 + k + c, .6, .19, m.sfx, 5200); clang(m, t, hz(root + 31 + k), 1.3, .11, m.sfx); clang(m, t, hz(root + 31 + k), .9, .08, m.echo); }
-      else { pluck(m, t, root + 24 + k, .3, .24, m.sfx, 5600); tone(m, t, 'triangle', root + 12 + k, .2, .2, m.sfx); clang(m, t, hz(root + 31 + k), .3, .05, m.sfx); }
+      if (big) { boom(m, t, 130, .45, .5, m.sfx, 42); for (const c of [0, 7, 12]) { tone(m, t, 'sawtooth', root + 12 + k + c, .4, .13, m.sfx, 4200); tone(m, t, 'triangle', root + 24 + k + c, .5, .12, m.sfx); } wood(m, t, 620, .3, m.sfx); m.hiss(t, 'bandpass', 1600, .16, .4, m.sfx); }
+      else { tone(m, t, 'triangle', root + 24 + k, .2, .32, m.sfx); tone(m, t, 'sawtooth', root + 12 + k, .14, .12, m.sfx, 3000); m.osc(t, 'sine', 190, 70, .1, .3, m.sfx); wood(m, t, 760, .2, m.sfx); }
     },
-    body(m, t, v, X) { clang(m, t, 540, .22 + .2 * v, .3 * v, X); m.osc(t, 'sawtooth', 900, 260, .1, .22 * v, X, 3200); m.hiss(t, 'bandpass', 2100, .12, .6 * v, X); m.osc(t, 'triangle', 240, 110, .14, .4 * v, X); }, // steel on steel
+    body(m, t, v, X) { m.osc(t, 'sawtooth', 330, 120, .16 + .1 * v, .3 * v, X, 1500); m.osc(t, 'triangle', 210, 95, .16, .5 * v, X); m.hiss(t, 'lowpass', 1100, .12, .7 * v, X); }, // a growl knocked out of them
     on:{
-      weapon(m, e, t, X) { if (e.id === 'hold') { m.hiss(t, 'bandpass', 2300, .05, .3, X); m.osc(t, 'triangle', 330, 300, .09, .2, X); m.osc(t + .06, 'sine', 392, 660, .5, .1, X); } }, // thumb on the hilt
-      sweep(m, e, t, X) { m.hiss(t, 'bandpass', e.big ? 1500 : 1900, e.big ? .24 : .17, .5, X); m.osc(t, 'sawtooth', 1300, 240, .14, .1, X, 3600); if (e.big) clang(m, t, 660, .5, .1, X); },
-      draw(m, e, t, X) { m.hiss(t, 'bandpass', 2600, .26, .55, X); m.osc(t, 'sawtooth', 1500, 180, .22, .16, X, 4200); m.osc(t, 'sine', 170, 50, .2, .4, X); },
-      cut(m, e, t, X) { clang(m, t, 784, 1.1, .17, X); clang(m, t, 988, .8, .09, m.echo); }, // the quiet before it lands
-      lock(m, e, t, X) { clang(m, t, 659, .4, .14, X); },
-      dash(m, e, t, X) { m.hiss(t, 'bandpass', 1700, .13, .32, X); m.osc(t, 'sine', 210, 90, .1, .18, X); },
+      weapon(m, e, t, X) { if (e.id === 'hold') { m.osc(t, 'sawtooth', 62, 96, .42, .3, X, 900); m.osc(t, 'sawtooth', 65, 101, .42, .24, X, 1100); } else m.osc(t, 'sawtooth', 120, 75, .12, .2, X, 1400); }, // growling
+      howl(m, e, t, X) { howl(m, t, .95, .3, X); howl(m, t + .15, .9, .1, m.echo); m.osc(t, 'sine', 95, 38, .5, .5, X); },
+      unwolf(m, e, t, X) { m.osc(t, 'triangle', 520, 190, .34, .26, X); m.hiss(t, 'bandpass', 900, .3, .35, X); if (!e.early) m.osc(t + .1, 'sine', 150, 60, .3, .35, X); },
+      sweep(m, e, t, X) { m.hiss(t, 'bandpass', e.big ? 900 : 1500, e.big ? .2 : .13, .5, X); m.osc(t, 'triangle', e.big ? 260 : 330, 110, .12, .22, X); },
+      boom(m, e, t, X) { m.hiss(t, 'lowpass', 900, .36, .6, X); boom(m, t, 110, .42, .6, X, 32); },
+      dash(m, e, t, X) { m.hiss(t, 'bandpass', 1100, .13, .32, X); m.osc(t, 'sine', 180, 80, .1, .2, X); },
     } },
   // TIMBER: work-song metal. A stomp, an anvil on the three, a low guitar that swings.
   6:{ kick:0,
@@ -122,25 +122,24 @@ export const BANDS = {
       jump(m, e, t, X) { m.osc(t, 'triangle', 170, 520, .13, .2, X); m.hiss(t, 'bandpass', 1200, .1, .14, X); },
       dash(m, e, t, X) { m.hiss(t, 'bandpass', 1400, .16, .3, X); m.osc(t, 'sawtooth', 330, 780, .13, .07, X, 2600); },
     } },
-  // WRECK: a demolition site. A kick the size of a building, a chain dragged across the bar, iron on the four.
-  9:{ kick:0, vol:.86,
+  // RAIL: a night drive on a wet road. Broken drums at double speed, a bass that growls and slides, and a run of sixteenths that never stops for breath.
+  9:{ kick:0, vol:.95,
     play(m, s, bar, t, root, h, v) {
-      const kick = q => { boom(m, t, 120, .42, q * v, m.mus, 34); m.osc(t, 'square', 95, 40, .08, .16 * q * v, m.dist); m.hiss(t, 'lowpass', 1100, .03, .5 * q * v); }; if (at(s, [0, 8])) kick(.94); if (bar % 2 && at(s, [6, 14])) kick(.6);
-      if (at(s, [4, 12])) { clang(m, t, s === 4 ? 415 : 370, .16, .18 * v, m.mus); m.hiss(t, 'bandpass', 1000, .15, .44 * v); } if (at(s, bar % 2 ? [9, 10, 11] : [5, 6, 7])) rattle(m, t, 2, .05, (.34 - (s % 4) * .05) * v, m.mus); if (h > .35 && s % 4 === 2) m.hiss(t, 'highpass', 6000, .035, .13 * v);
-      const b = [0, , 0, , , 0, , , 0, , , 3, , 0, , -2][s]; if (b != null) { tone(m, t, 'sawtooth', root + b, s % 8 ? .12 : .24, .4 * v, m.dist); tone(m, t, 'square', root + b, .12, .16 * v, m.mus, 700); }
-      if (h > .55 && s % 8 === 7) m.osc(t, 'square', hz(root + 19), hz(root + 12), .1, .12 * v, m.dist);
+      if (at(s, bar % 2 ? [0, 10] : [0, 7, 10])) { boom(m, t, 150, .2, .95 * v, m.mus, 42); m.hiss(t, 'highpass', 3000, .01, .3 * v); } if (at(s, [4, 12])) { m.hiss(t, 'bandpass', 2100, .14, .6 * v); m.osc(t, 'triangle', 260, 170, .1, .4 * v, m.mus); } if (bar % 2 && at(s, [9, 15])) m.hiss(t, 'bandpass', 2100, .05, .26 * v);
+      m.hiss(t, 'highpass', s % 4 === 2 ? 7000 : 9500, s % 4 === 2 ? .09 : .025, (s % 4 === 2 ? .2 : .12) * v);
+      const b = [0, , , 0, , , -2, , 0, , , 3, , , 5, 3][s]; if (b != null) for (const d of [-.09, .09]) tone(m, t, 'sawtooth', root + b + d, s ? .2 : .34, .2 * v, m.mus, 1700); // two saws a hair apart
+      if (h > .15) { const a = [0, 7, 12, 15, 7, 12, 19, 15, 12, 7, 15, 12, 10, 7, 12, 10][(s + bar * 2) % 16]; tone(m, t, 'square', root + 24 + a, .085, (s % 4 ? .05 : .08) * v, m.mus, 1400 + h * 3600); if (s % 4 === 0) tone(m, t, 'square', root + 24 + a, .07, .025 * v, m.echo, 3000); }
     },
     tune(m, k, big, t, root) {
-      if (big) { boom(m, t, 125, .5, .2, m.sfx, 32); for (const c of [0, 7]) tone(m, t, 'sawtooth', root + k + c, .6, .4, m.distN); clang(m, t, hz(root + 24 + k), .5, .13, m.sfx); rattle(m, t + .1, 5, .05, .3, m.sfx); }
-      else { tone(m, t, 'square', root + 12 + k, .16, .45, m.distN); clang(m, t, hz(root + 24 + k), .2, .26, m.sfx); rattle(m, t, 2, .05, .22, m.sfx); }
+      if (big) { boom(m, t, 150, .4, .45, m.sfx, 38); for (const c of [0, 7, 12, 15]) tone(m, t, 'sawtooth', root + 12 + k + c, .5, .11, m.sfx, 7000); m.osc(t, 'sawtooth', hz(root + 48 + k), hz(root + 24 + k), .3, .1, m.sfx, 7000); m.hiss(t, 'highpass', 5000, .24, .3, m.sfx); }
+      else { tone(m, t, 'sawtooth', root + 24 + k, .17, .17, m.sfx, 6500); tone(m, t, 'square', root + 36 + k, .09, .09, m.sfx, 6000); m.hiss(t, 'highpass', 6000, .05, .28, m.sfx); m.osc(t, 'sine', 170, 60, .09, .3, m.sfx); }
     },
-    body(m, t, v, X) { for (const [f, g] of [[108, 1], [171, .8], [277, .6], [452, .3]]) m.osc(t, 'square', f, f * .95, .18 + .2 * v, .36 * v * g, X, 1300); m.hiss(t, 'lowpass', 650, .12, .8 * v, X); rattle(m, t + .03, 4, .035, .35 * v, X, 2400); }, // an oil drum full of chain
+    body(m, t, v, X) { m.hiss(t, 'highpass', 3600, .14 + .1 * v, .5 * v, X); m.osc(t, 'square', 620, 190, .12, .22 * v, X, 3600); m.osc(t, 'triangle', 230, 90, .14, .45 * v, X); }, // blades skidding sideways
     on:{
-      weapon(m, e, t, X) { if (e.id === 'hold') { rattle(m, t, 8, .05, .42, X, 2500); m.osc(t, 'sawtooth', 55, 120, .5, .2, X, 800); } },
-      sweep(m, e, t, X) { m.hiss(t, 'bandpass', 380, e.big ? .34 : .26, .9, X); m.osc(t, 'sine', 120, 55, .24, .4, X); rattle(m, t, e.big ? 7 : 5, .035, .34, X); },
-      hook(m, e, t, X) { rattle(m, t, 9, .028, .5, X, 2700); m.hiss(t, 'bandpass', 420, .3, .8, X); m.osc(t, 'sawtooth', 70, 210, .24, .22, X, 1200); }, // let go: the chain runs out
-      boom(m, e, t, X) { m.hiss(t, 'lowpass', 1000, .42, .7, X); boom(m, t, 95, .5, .65, X, 26); clang(m, t, 330, .3, .16, X); },
-      dash(m, e, t, X) { m.hiss(t, 'bandpass', 450, .2, .4, X); rattle(m, t, 4, .04, .26, X); },
+      weapon(m, e, t, X) { if (e.id === 'hold') { m.osc(t, 'sawtooth', 110, 440, .4, .16, X, 3400); m.hiss(t, 'bandpass', 3400, .4, .25, X); } },
+      sweep(m, e, t, X) { m.hiss(t, 'highpass', e.big ? 2600 : 3600, e.big ? .2 : .13, .42, X); m.osc(t, 'sawtooth', 1500, 380, .1, .09, X, 5200); },
+      dash(m, e, t, X) { m.hiss(t, 'bandpass', 3000, .17, .4, X); m.osc(t, 'sawtooth', 240, 520, .12, .1, X, 2600); },
+      boom(m, e, t, X) { m.hiss(t, 'lowpass', 1800, .32, .6, X); boom(m, t, 130, .36, .55, X, 34); m.osc(t, 'sawtooth', 880, 110, .24, .12, X, 5000); },
     } },
   // DIRGE: a music box in a haunted fairground. Oom-pah-pah laid over the four, harpsichord, organ, and a theremin in the distance.
   10:{ kick:0, vol:1.14,

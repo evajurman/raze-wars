@@ -8,12 +8,12 @@ export const ALT = [{ body:0x5fc4d8, dark:0x1a5a78, edge:0xa8ecf6, glow:0x35d6ff
   { body:0xf04a9a, dark:0x861c5c, edge:0xffa3d2, glow:0xff3f9f, wire:0xff86c4 }, { body:0xb9c6d2, dark:0x4b5a6b, edge:0xe8f2fa, glow:0xb4d4ee, wire:0xffffff }]; // ice, blue, pink, silver
 // ---- the melee fighters, 4 to 11
 const more = (list, l) => list.push(...l.map(([body, dark, edge, glow, wire]) => ({ body, dark, edge, glow, wire })));
-more(FIGHTER, [[0xff7a6b, 0x8a2440, 0xffc0b0, 0xff6a78, 0xffb0a8], [0x4fb8a8, 0x12433f, 0xb4fff0, 0x38f0d0, 0xa8fff0], [0xc8662a, 0x4a2010, 0xffb882, 0xff7a2a, 0xffa860], [0x5a63e8, 0x1b1c5c, 0xbcc2ff, 0x6f7bff, 0xaab2ff], [0xc6e02e, 0x4c5a10, 0xf2ffa0, 0xd8ff3a, 0xf2ffa0], [0xe4e8ec, 0x22262c, 0xffffff, 0xdfe8ff, 0xffffff], [0xcbb9d6, 0x3a1738, 0xb476c8, 0xe07bff, 0xf0c8ff], [0x8fa3b8, 0x2b3646, 0xd6e6f5, 0xffa63d, 0xffc880]]);
+more(FIGHTER, [[0xff7a6b, 0x8a2440, 0xffc0b0, 0xff6a78, 0xffb0a8], [0x4fb8a8, 0x12433f, 0xb4fff0, 0x38f0d0, 0xa8fff0], [0xc8662a, 0x4a2010, 0xffb882, 0xff7a2a, 0xffa860], [0x5a63e8, 0x1b1c5c, 0xbcc2ff, 0x6f7bff, 0xaab2ff], [0xc6e02e, 0x4c5a10, 0xf2ffa0, 0xd8ff3a, 0xf2ffa0], [0xdfe8f0, 0x182a44, 0x9fd4ff, 0x38b6ff, 0xffffff], [0xcbb9d6, 0x3a1738, 0xb476c8, 0xe07bff, 0xf0c8ff], [0x8fa3b8, 0x2b3646, 0xd6e6f5, 0xffa63d, 0xffc880]]);
 more(ALT, [[0x8f7bff, 0x33218a, 0xd2c8ff, 0x9a80ff, 0xc8b8ff], [0xd8344a, 0x5c0f22, 0xff9aa8, 0xff3f5c, 0xff8a9a], [0x5f9a4a, 0x22401a, 0xb4e6a0, 0x7ad85a, 0xa8f090], [0xffb02e, 0x7a4a08, 0xffe0a0, 0xffb830, 0xffd070], [0xf03fc8, 0x7a1464, 0xffaaf0, 0xff48d8, 0xff90ec], [0xf2c91e, 0x2a2410, 0xfff0a0, 0xffd830, 0xffe870], [0x8fd0a0, 0x1c4030, 0xd8ffe0, 0x7affa8, 0xb8ffd0], [0xd0a878, 0x4c3420, 0xffe4c0, 0xff7a3d, 0xffb090]]);
 // The dark versions, one for each of the two colour sets: a black body that keeps your own colour on its edges. Arcade mode ends with one. alt 2 and 3.
 const dim = (c, k) => (((c >> 16) * k | 0) << 16) + (((c >> 8 & 255) * k | 0) << 8) + ((c & 255) * k | 0), dark = l => l.map(q => ({ body:0x0d0b12, dark:0x050408, edge:q.glow, glow:q.glow, wire:0xffffff, aura:dim(q.glow, .55) }));
-export const LOOKS = [FIGHTER, ALT, dark(FIGHTER), dark(ALT)];
-export const ROSTER = 12, look = f => LOOKS[f?.alt ?? 0][f?.c ?? 0], figureOf = f => f.c + f.alt * ROSTER, hex = n => '#' + n.toString(16).padStart(6, '0');
+export const LOOKS = [FIGHTER, ALT, dark(FIGHTER), dark(ALT)].map(l => Object.assign([...l], { 12:l[5] })); // 12 is FANG's wolf, in the same colours
+export const ROSTER = 12, look = f => LOOKS[f?.alt ?? 0][f?.c ?? 0], figureOf = f => f.wolf ? ROSTER * 4 + f.alt : f.c + f.alt * ROSTER, hex = n => '#' + n.toString(16).padStart(6, '0');
 // In the code fighters are 0 to 11 (comments call the first four gold, red, purple, green). What players see is only this line.
 export const nameOf = f => (f.alt > 1 ? 'DARK ' : '') + NAMES[f.c]; // the shadow at the end of an arcade run is DARK somebody
-export const NAMES = ['FLARE', 'RIOT', 'SNARE', 'STROBE', 'TEMPO', 'SEVER', 'TIMBER', 'ECHO', 'VAULT', 'WRECK', 'DIRGE', 'SLAB'];
+export const NAMES = ['FLARE', 'RIOT', 'SNARE', 'STROBE', 'TEMPO', 'FANG', 'TIMBER', 'ECHO', 'VAULT', 'RAIL', 'DIRGE', 'SLAB'];

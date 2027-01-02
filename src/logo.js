@@ -32,7 +32,7 @@ Object.assign(GLYPH, { // and the letters the melee fighters brought with them
   D:[9.2, [[0,0],[0,12],[6.8,12],[9.2,9.6],[9.2,2.4],[6.8,0]], [[3,2.8],[3,9.2],[5.5,9.2],[6.2,8.5],[6.2,3.5],[5.5,2.8]]],
   G:[9.2, [[2,0],[0,2],[0,10],[2,12],[9.2,12],[8.1,9.2],[3.6,9.2],[3,8.6],[3,3.4],[3.6,2.8],[6.2,2.8],[6.2,4.5],[4.6,4.5],[5.5,7],[9.2,7],[9.2,2],[7.2,0]]],
 });
-const KERN = { WARS:[-2.4, .45, .45], FLARE:[0, -.9, 0, 0], VAULT:[-2.6, -.2, 0, -1.7], SLAB:[0, -.9, 0], SEVER:[0, -.4, -.4, 0], TEMPO:[-.3, 0, 0, 0], TIMBER:[-.2, 0, 0, 0, 0] }; // extra space after each letter: W and A lean the same way, so an even gap looks like a hole
+const KERN = { WARS:[-2.4, .45, .45], FLARE:[0, -.9, 0, 0], VAULT:[-2.6, -.2, 0, -1.7], SLAB:[0, -.9, 0], FANG:[-.9, 0, 0], TEMPO:[-.3, 0, 0, 0], TIMBER:[-.2, 0, 0, 0, 0] }; // extra space after each letter: W and A lean the same way, so an even gap looks like a hole
 export const spots = (w, gap = 1) => { let x = 0; return [...w].map((c, i) => { const at = x; x += GLYPH[c][0] + gap + (KERN[w]?.[i] ?? 0); return at; }); }; // where each letter starts
 export const wordW = (w, gap = 1) => spots(w, gap).at(-1) + GLYPH[w.at(-1)][0];
 const inPoly = (x, y, loops) => { let o = false; for (const l of loops) for (let i = 0, j = l.length - 1; i < l.length; j = i++) { const [a, b] = l[i], [c, d] = l[j]; if (b > y !== d > y && x < (c - a) * (y - b) / (d - b) + a) o = !o; } return o; };

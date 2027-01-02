@@ -2,7 +2,7 @@
 
 A 3D arena fighter for the browser: twelve polygon fighters, a wireframe city you can knock down, and impacts that land on a 150 BPM beat. Everything you see and hear is made in code. The game uses no image, model or audio files.
 
-![SEVER's finishing super](docs/sever.png)
+![FANG's finishing super](docs/fang.png)
 
 | | |
 |---|---|
@@ -41,7 +41,7 @@ Controls has a Remap button for the keyboard and one for controllers, each with 
 Attacks come in two kinds. Most can be blocked or parried. A few flash red first, and those go through a held shield.
 
 - **Dash parry:** dash toward them (L + direction) just before a punch, a tapped weapon or a shot lands. It knocks that one hit away, they stagger, and you can attack straight out of it. It works if you have not dashed in the last half second, and never on a move that flashed.
-- **Step aside:** when something flashes, dash to the side. You have about a third of a second. TIMBER, SEVER, DIRGE and SNARE have one each, and everybody's smash does it too.
+- **Step aside:** when something flashes, dash to the side. You have about a third of a second. DIRGE and SNARE have one each, TIMBER's big chop is another, and everybody's smash does it too.
 - **Shield:** hold L standing still, or keep holding L after a dash to slide into one. Raise it in the 9 frames before a hit for a perfect shield, which stops everything except SNARE's grab.
 - **Burst:** K + L gets you out of a combo for 60 energy.
 
@@ -91,31 +91,31 @@ Some networks refuse direct connections. A relay fixes that: make a TURN key und
 | SNARE | Grappling hook, grabs that beat shields |
 | STROBE | Fast, rapid fire, slips behind you |
 | TEMPO | Throws her fans and calls them back, rapid spin |
-| SEVER | One long cut. The damage lands a beat later |
-| TIMBER | Slow and armoured, fells buildings |
+| FANG | Hands and feet in any order, and the order picks the finish. Hold K to turn into a wolf: faster, stronger, no shield, hurt more by every hit, until the energy runs out |
+| TIMBER | Slow and armoured. Chops mark buildings, so does walking with the axe held up (hold K), and letting go brings them all down, one a beat |
 | ECHO | Leaves up to four copies that strike in turn |
 | VAULT | Longest poke, dives from above |
-| WRECK | Ball and chain, owns the space around him |
+| RAIL | A skater. Speed is damage, a block takes all of it away, and holding K grinds up walls and over roofs |
 | DIRGE | Small, hovering, enormous scythe. Drags you in and steals super |
-| SLAB | Tears pieces out of the city and throws them |
+| SLAB | Gathers the rubble of falling buildings, throws it by the handful or blasts it all outward |
 
 ## How it is built
 
 | File | What it holds |
 |---|---|
 | `src/tune.js` | Feel, move and fighter numbers. Start here |
-| `src/sim.js`, `src/weapons.js` | The fight. No graphics and no hidden randomness, so replays are exact |
+| `src/sim.js`, `src/weapons.js`, `src/specials.js` | The fight. No graphics and no hidden randomness, so replays are exact |
 | `src/math.js` | The fight's own sin, cos and powers, so a fight comes out the same in every browser |
 | `src/rollback.js`, `src/netlab.js` | Online play: guessing and rewinding, and a pretend bad connection to try it on |
 | `src/net.js`, `src/online.js` | Connecting two browsers, and the online page: room codes, picking, rematches |
 | `server/` | The small room server that introduces the two browsers, for Cloudflare. `npm start` has the same one built in |
 | `src/cpu.js` | The computer opponent |
-| `src/view.js` | City, effects and cameras |
-| `src/figure.js`, `src/cast-a.js`, `src/cast-b.js`, `src/looks.js` | Bodies, poses and colours |
+| `src/view.js`, `src/extras.js` | City, effects and cameras |
+| `src/figure.js`, `src/cast-a.js`, `src/cast-b.js`, `src/cast-c.js`, `src/looks.js` | Bodies, poses and colours |
 | `src/stages.js`, `src/stage-view.js` | The bonus stages: rules, then how they look |
 | `src/cracks.js` | Cracks in the dome and the floor |
 | `src/run.js`, `src/arcade.js`, `src/aura.js` | Arcade mode: who you meet and how hard they fight, its screens, and the dark aura |
-| `src/shows.js`, `src/finale-a.js`, `src/finale-b.js` | Finishing supers. The first four fighters' are in `sim.js` and `view.js` |
+| `src/shows.js`, `src/finale-a.js`, `src/finale-b.js`, `src/finale-c.js` | Finishing supers. The first four fighters' are in `sim.js` and `view.js` |
 | `src/music.js`, `src/bands.js` | The track and sound effects. Each fighter has a band, and the track leans toward whoever is winning |
 | `src/screens.js`, `src/roster.js`, `src/panel.js`, `src/hud.js` | Title, character select, victory, menus, and the words that describe each fighter |
 | `src/input.js`, `src/settings.js` | Keyboard, controllers and player settings |
@@ -125,11 +125,12 @@ Some networks refuse direct connections. A relay fixes that: make a TURN key und
 
 ## Checks
 
-- `npm test` checks each mechanic.
+- `npm test` checks each mechanic, several at a time. `npm test -- -q` shows only what failed.
 - `npm run soak` plays computer against computer looking for crashes.
 - `npm run matchups` plays every fighter against every other at all three levels and prints who beats whom, plus anything that went wrong. `node tools/matchups.mjs 60 hard` is more rounds of just one level.
-- `npm run frames` measures every move: how long it takes to land, whether it flashes, and whether a shield, a perfect shield and a parry stop it. Add a name for one fighter: `node tools/frames.mjs sever`.
+- `npm run frames` measures every move: how long it takes to land, whether it flashes, and whether a shield, a perfect shield and a parry stop it. Add a name for one fighter: `node tools/frames.mjs fang`.
 - `npm run stats` counts what happens in a round (shields, parries, bursts, supers) and where each fighter's damage comes from. `node tools/stats.mjs hard`.
+- `node tools/identity.mjs` measures how alike the fighters play, and who is closest to whom.
 - `npm run netplay` plays fights between two copies of the game over six connections, from perfect to hopeless, and checks that both sides and a plain run agree.
 - `npm run stages` sends simple test players through every bonus stage, to see whether a lazy way through works.
 - `node tools/trace.mjs dirge riot 5 normal` writes out one fight line by line. The last numbers of a problem from `matchups` go straight in here.
@@ -146,9 +147,9 @@ Press the backtick key at any time, even on a menu.
 
 Keys: P pause, N one frame, G slow, B hit boxes, U autoplay (the computer plays for you, in the bonus stages too).
 
-A link can open straight into something: `http://localhost:5190/?go=race&c=strobe&tier=hard`. `go` is one of fight, dark, practice, versus, online, race, targets, boss, title, select, arcade, won, over, victory. `vs` picks the opponent, and `&debug` opens the panel. `?scene=finaleSever` opens a scene.
+A link can open straight into something: `http://localhost:5190/?go=race&c=strobe&tier=hard`. `go` is one of fight, dark, practice, versus, online, race, targets, boss, title, select, arcade, won, over, victory. `vs` picks the opponent, and `&debug` opens the panel. `?scene=finaleFang` opens a scene.
 
-From the browser console: `dbg.go('boss', { c:'wreck', tier:'easy' })`, `dbg.step(20)`, `dbg.skip(300)`, `dbg.auto = true`, `dbg.state()`, `dbg.log`, `await dbg.sheet()`, `dbg.verify()`.
+From the browser console: `dbg.go('boss', { c:'rail', tier:'easy' })`, `dbg.step(20)`, `dbg.skip(300)`, `dbg.auto = true`, `dbg.state()`, `dbg.log`, `await dbg.sheet()`, `dbg.verify()`.
 
 ## If it runs slowly
 

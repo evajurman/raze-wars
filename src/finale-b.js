@@ -1,4 +1,4 @@
-// The round-ending supers of VAULT, WRECK, DIRGE and SLAB. See shows.js for the contract.
+// The round-ending supers of VAULT, DIRGE and SLAB. See shows.js for the contract.
 // B counts sim frames like T but keeps running through short freezes, so it never leaves the music. Beats: 18 42 66 90 114 138 162. Sixteenths: every 6. n.E is the frame of the last blow.
 import { sin, cos, atan2, hypot, exp, pow } from './math.js';
 import { Matrix4, Vector3, Quaternion } from '../vendor/three/three.module.js'; // by path, so the fight also runs in node
@@ -96,55 +96,6 @@ const VAULT = {
       case 'roof': for (const c of [0, 7, 12, 19]) m.bell(t + c * .012, 76 + c, 1.1, .1, m.echo); break; case 'wind': m.osc(t, 'sawtooth', note(50 + e.n * 5), note(52 + e.n * 5), .18, .14, X, 3000); m.bell(t, 70 + e.n * 5, .4, .1, X); break;
       case 'dive': m.osc(t, 'sawtooth', 1900, 110, .42, .24, X, 6000); m.hiss(t, 'bandpass', 2400, .45, .7, X); break; case 'floor': m.hiss(t, 'lowpass', 2200, .12, .7, X); m.osc(t, 'square', note(76 - e.n * 3), note(64 - e.n * 3), .07, .14, X, 4000); break;
       case 'split': m.hiss(t, 'lowpass', 1200, 1.1, 1, X); m.osc(t, 'sine', 120, 22, 1.1, 1, X); for (const c of [0, 7, 12, 16, 19]) m.bell(t + c * .01, 64 + c, 1.4, .1, m.echo); break; }
-  },
-};
-
-// ================================================================ WRECK: swings the ball until half the district is stuck to it, the victim included, and then puts it down
-const wreckU = B => ramp(B, 66, 114), wreckBall = B => B < 42 ? 1.8 : B < 66 ? mix(1.8, 3.4, ramp(B, 42, 66)) : mix(3.4, 8.8, wreckU(B)), wreckR = B => B < 42 ? 5.4 : B < 66 ? mix(5.4, 12, glide(B, 42, 66)) : mix(12, 27, sin(wreckU(B) * Math.PI / 2));
-const wreckAt = (n, B, gy) => { // the middle of the ball in the world, and which way it lies from him
-  const [gx, gz] = n.g, [dx, dz] = n.d, w = atan2(-dz, -dx) + (B - 66) * TAU / 24, x0 = gx + dx * 12, z0 = gz + dz * 12, R = wreckR(Math.min(B, 114)), rad = wreckBall(B), y = B < 66 ? mix(4.6, 4, ramp(B, 18, 66)) : mix(4, 9.5, wreckU(B)) + sin(w * 2) * .6;
-  if (B < 114) return { x:x0 + cos(w) * R, y:gy + y, z:z0 + sin(w) * R, w, rad }; // the last turn climbs, and stops dead above the crater
-  const u = glide(B, 114, 134), v = atan2(-dz, -dx) + u * TAU, q = mix(27, 12, u), up = mix(9.5, 22, u) + sin(u * Math.PI) * 6, fall = pow(ramp(B, n.E - 11, n.E), 2.2); return { x:x0 + cos(v) * q, y:gy + mix(up + sin(B * .15) * .4, rad * .8, fall), z:z0 + sin(v) * q, w:v, rad };
-};
-const WRECK = {
-  place(sim, n) { n.d = inward(n); return [n.g[0] + n.d[0] * 12, 0, n.g[1] + n.d[1] * 12]; },
-  tick(sim, n, f, o, T, k) {
-    const { B, on } = clock(sim, n, T), { gx, gz } = k, [dx, dz] = n.d, gy = sim.groundH(gx, gz), x0 = gx + dx * 12, z0 = gz + dz * 12, b = wreckAt(n, B, 0), face = B < 114 ? b.w + .5 : atan2(-dz, -dx) + .5 * (1 - glide(B, 114, 124));
-    if (B < 20) for (let y = 2; y < 9; y += 3) sim.carve(x0, y, z0, 5.2); stand(f, x0, sim.groundH(x0, z0), z0, cos(face), sin(face), true); f.vx = f.vy = f.vz = 0; { const r = len(b.x - f.x, b.z - f.z), a = atan2(b.z - f.z, b.x - f.x) - atan2(f.fz, f.fx); f.ball = { a, r:r / 2.3, h:(b.y - f.y - 3.05) / 2.3 }; }
-    k.pose(B < 116 ? 'windup' : B < n.E - 13 ? 'kfw' : 'kfh', B < 116 ? .3 : .25); if (on(18, 30, 42, 54)) k.fx('whirl', { n:B });
-    if (B >= 40 && B < 120) for (const t of near(sim, b.x, b.z, b.rad + 7, 1)) { n.got = (n.got ?? 0) + 1; const c = keep(t, 0); settle(sim, c, at(t.x, 0, t.z), (i, j) => j > 0 || (i + t.h) % 3, 26, [-sin(b.w) * .5, .25, cos(b.w) * .5]); hush(sim, t, 1); for (let q = 0; q < N * N; q++) if ((q * 7 + t.h) % 5 < 3) t.cells[q] = 0; sim.emit('smash', { on:o.i, by:f.i, x:b.x, y:b.y, z:b.z, dx:-sin(b.w), dy:0, dz:cos(b.w), sp:1, n:Math.min(5, n.got), fin:1 }); }
-    if (B < 66) { k.foePose(B < 30 ? 'down' : B < 60 ? 'stagger' : 'hit', .16); o.fx = dx; o.fz = dz; if (on(66 - 3)) k.fx('scoop', { x:gx, y:gy + 3, z:gz }); }
-    else if (B < 124) { const q = b.rad * .72; if (on(66)) { k.hit(); k.fx('scoop', { x:gx, y:gy + 3, z:gz }); } stand(o, b.x + cos(b.w) * q * .5, b.y + q - .6, b.z + sin(b.w) * q * .5, -sin(b.w), cos(b.w)); o.vx = -sin(b.w) * .5; o.vz = cos(b.w) * .5; o.vy = 0; k.foePose('hurled', .4); if (on(72, 78, 84, 90, 96, 102, 108, 114)) { k.hit(); k.fx('grow', { x:b.x, y:b.y, z:b.z, r:b.rad }); } } // stuck fast, and along for the ride
-    else { n.o1 ??= [o.x, o.y, o.z]; const u = ramp(B, 124, 138); o.x = mix(n.o1[0], gx, u); o.z = mix(n.o1[2], gz, u); o.y = Math.max(gy, mix(n.o1[1], gy, u * u)); o.vx = o.vz = 0; o.vy = u < 1 ? -1 : 0; o.fx = dx; o.fz = dz; k.foePose(u < 1 ? 'hurled' : B < 144 ? 'down' : 'stagger', u < 1 ? .3 : .16); if (on(138)) { k.hit(); k.fx('thud', { x:gx, y:gy, z:gz }); } if (on(144)) k.hit(); if (on(n.E - 12)) k.fx('let', { x:b.x, y:b.y, z:b.z }); }
-    if (on(114)) k.fx('haul', { x:b.x, y:b.y, z:b.z });
-  },
-  cam(view, sim, n, k) {
-    const { V, G, A } = k, B = beatOf(sim, n), D = V(n.d[0], 0, n.d[1]), S = V(-n.d[1], 0, n.d[0]), a0 = atan2(n.d[1], n.d[0]);
-    if (B < 42) { const u = ramp(B, 18, 42); return { id:'w1', p:A.clone().addScaledVector(D, -9.5 - u).addScaledVector(S, 7).setY(1.6), t:A.clone().add(V(0, 1.6, 0)), fov:60, roll:-.12 }; }
-    if (B < 66) { const u = ramp(B, 42, 66), a = seat(sim, n, 'w2', A, 24, 9, [A, G], a0 + 1.9); return { id:'w2', p:round(A, a + u * .2, 24, 8), t:A.clone().lerp(G, .4).setY(3.6), fov:56, roll:.08 }; }
-    if (B < 114) { const u = wreckU(B); return { id:'w3', p:flat(A, D, 20 + u * 3, 30 + u * 13), t:flat(A, D, -1, 1), fov:60, roll:sin(u * 3) * .1 }; }
-    if (B < 138) { const u = ramp(B, 114, 138), a = seat(sim, n, 'w4', A, 40, 5, [A, G.clone().setY(24)], a0 + 1.5); return { id:'w4', p:round(A.clone().lerp(G, .5), a, 40, 5), t:A.clone().lerp(G, .5).setY(14 + u * 2), fov:68, roll:.05 }; }
-    const u = ramp(B, 138, 162); return { id:'w5', p:G.clone().addScaledVector(D, -19 + u * 2).addScaledVector(S, 9).setY(1.4), t:G.clone().addScaledVector(D, 3).setY(15 - u * 4), fov:78, roll:-.1 };
-  },
-  draw(view, sim, n, k, wire) {
-    wipe(view); const { T3, G, col, f } = k, B = beatOf(sim, n); if (B < 22 || !n.d) return;
-    { const g = k.prop('heap', () => new T3.Group()), l = g.children.length; if (l < 7) { // seven layers of city, each made of a dozen or more pieces of building, each layer one mesh, one made per frame during the wind-up
-      let s = 5 + l * 977; const R = (a, c) => a + (s = s * 16807 % 2147483647) / 2147483647 * (c - a), o = empty(), m = 9 + l * 4; for (let i = 0; i < m; i++) { const y = 1 - (i + .5) / m * 2, a = i * 2.4 + l * 1.3, q = Math.sqrt(1 - y * y), v = new Vector3(cos(a) * q, y, sin(a) * q), nx = l < 2 ? 1 : 1 + (R(0, 2) | 0), nz = l < 2 ? 1 : 1 + (R(0, 2) | 0), h = 1 + (R(0, 1.4 + l * .3) | 0), bite = R(0, 1) < .5, lean = new Vector3(R(-.4, .4), R(-.4, .4), R(-.4, .4)).add(v).normalize(); pour(o, skin(nx, h, nz, (x, j) => !(bite && h > 1 && j === h - 1 && x === 0)), at(...v.clone().multiplyScalar(1.1 + l * 1.05 - .7).toArray(), new Quaternion().setFromUnitVectors(Y, lean).multiply(turn(0, 1, 0, R(0, 3))), .68 + l * .06)); } const q = fixed(view.block(o)), ink = g.userData.ink ??= new view.mMid.constructor({ color:col.edge, linewidth:1.8, fog:true, resolution:view.res }); q.traverse(l => { if (l.material === view.mMid) l.material = ink; }); g.add(q); } g.userData.ink.resolution.copy(view.res); g.visible = false; } if (B < 42) return; const b = wreckAt(n, B, 0), g = k.prop('heap', () => new T3.Group());
-    const L = B < 66 ? ramp(B, 44, 66) * 1.4 : 1.4 + wreckU(B) * 5.6; g.position.set(b.x, b.y, b.z); g.children.forEach((c, i) => { const u = clamp(L - i); c.visible = u > 0 && i > L - 4; c.scale.setScalar(.6 + .4 * ease(u)); }); g.rotation.set(sin(b.w) * .6 + B * .02, -b.w * 1.0, 0); if (B > 134) g.rotation.set(1.1, -b.w + (B - 134) * .012, 0);
-    { const m = k.prop('hum', () => new T3.Mesh(new T3.IcosahedronGeometry(1, 1), glow(k))); m.position.copy(g.position); m.rotation.copy(g.rotation); m.scale.setScalar(b.rad * .9); lit(m, wire ? 0xffffff : col.glow, .13 * ramp(B, 54, 78)); }
-    if (B > 126) { const u = glide(B, 128, 140), q = k.prop('shade', () => { const m = new T3.Mesh(new T3.RingGeometry(.93, 1, 40), glow(k)); m.rotation.x = -Math.PI / 2; return m; }), fall = ramp(B, n.E - 11, n.E); q.position.set(G.x, .5, G.z); q.scale.setScalar(mix(20, 8.8, Math.max(u * .6, fall))); lit(q, B % 12 < 4 ? 0xffffff : 0xffa63d, u * .8); }
-    const t = k.prop('wake', () => { const p = [], c = []; for (let i = 0; i < 40; i++) for (const [q, r] of [[i, 0], [i, 1], [i + 1, 1], [i, 0], [i + 1, 1], [i + 1, 0]]) { const a = -q / 40 * 2.4, h = r ? 1 : -1; p.push(cos(a), h, sin(a)); const v = pow(1 - q / 40, 1.6) * .5; c.push(v, v, v); } const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.Float32BufferAttribute(p, 3)); g.setAttribute('color', new T3.Float32BufferAttribute(c, 3)); const m = new T3.Mesh(g, new T3.MeshBasicMaterial({ vertexColors:true, transparent:true, blending:2, depthWrite:false, side:2, fog:false })); m.frustumCulled = false; return m; }); if (B < 116) { const r = wreckR(B); t.position.set(f.x, b.y, f.z); t.scale.set(r, b.rad * .75, r); t.rotation.y = -b.w; lit(t, wire ? 0xffffff : col.glow, .7 * ramp(B, 42, 60) * (1 - ramp(B, 110, 116))); } else t.visible = false;
-  },
-  event(view, e, sim, { R }) {
-    const c = view.who(sim, e.by).glow, { x, y, z } = e, r = (...a) => view.ring(...a);
-    switch (e.id) { case 'whirl': r(x, .6, z, 8 + e.n * .15, c, [0, 1, 0], 20); view.shake = Math.max(view.shake, 3); break; case 'scoop': r(x, y, z, 13, 0xffffff, null, 20); view.star(x, y, z, 3.6); view.sparks(x, y, z, 40, 1.3, 0xffa63d, null, 24); view.shake = 12; break;
-      case 'grow': r(x, y, z, e.r * 2.1, 0xffa63d, null, 18); for (let i = 0; i < 6; i++) view.chunk(x + R(-1, 1) * e.r, y + R(-1, 1) * e.r, z + R(-1, 1) * e.r, R(-.4, .4), R(.1, .6), R(-.4, .4), R(.5, 1.8), 110); view.shake = Math.max(view.shake, 6 + e.r * .7); break;
-      case 'haul': r(x, y, z, 30, c, null, 26); view.sparks(x, y, z, 60, 1.4, c, [0, 1, 0], 30); view.shake = 12; break; case 'thud': r(x, .6, z, 14, 0xffb347, [0, 1, 0], 22); view.shake = 9; break; case 'let': r(x, y, z, 26, 0xffffff, [0, 1, 0], 20); view.shake = 8; break; }
-  },
-  sound(m, e, t, X) {
-    switch (e.id) { case 'whirl': m.hiss(t, 'bandpass', 420 + e.n * 6, .3, .5, X); m.osc(t, 'sawtooth', 70, 130 + e.n, .3, .14, X, 900); break; case 'scoop': m.osc(t, 'sine', 170, 30, .4, .9, X); m.hiss(t, 'lowpass', 1600, .2, .7, X); break;
-      case 'grow': m.hiss(t, 'lowpass', 1500 - e.r * 90, .3, .8, X); m.osc(t, 'sine', 150 - e.r * 9, 30, .3, .8, X); m.osc(t, 'square', 210, 96, .1, .12, X, 1200); break; case 'haul': m.osc(t, 'sawtooth', 50, 300, .9, .2, X, 1300); for (let i = 0; i < 9; i++) m.hiss(t + i * .08, 'bandpass', 2400 + i * 130, .035, .3, X); break;
-      case 'thud': m.osc(t, 'sine', 90, 30, .3, .8, X); break; case 'let': m.osc(t, 'sine', 900, 120, .34, .22, X); m.hiss(t, 'lowpass', 600, .3, .5, X); break; }
   },
 };
 
@@ -250,4 +201,5 @@ const SLAB = {
 };
 function slabSegs(n) { return n.segs ??= [{ b:[3], j0:2, j1:4, y1:slabTop[2] }, { b:[3], j0:0, j1:2, y1:slabTop[1] + 2 * C }, { b:[2], j0:2, j1:5, y1:slabTop[1] }, { b:[2], j0:0, j1:2, y1:slabTop[0] + 2 * C }, ...[2, 1, 0].map(i => ({ b:[0, 1], j0:SEGS[i][0], j1:SEGS[i][1], y1:SEGS[i][1] * C }))]; } // from the top down, a few floors each
 
-export const SHOWS_B = { 8:VAULT, 9:WRECK, 10:DIRGE, 11:SLAB };
+export const SHOWS_B = { 8:VAULT, 10:DIRGE, 11:SLAB };
+export { clock, stand, inward, ramp, glide, mix, ease, beatOf, seat, round, flat, glow, lit, fixed, wipe }; // for finale-c.js

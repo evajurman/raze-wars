@@ -5,5 +5,5 @@
 //   draw(view, sim, n, k, wire)    props, through k.prop(name, make). Anything not asked for this frame hides itself
 //   event(view, e, sim)            sparks and rings for your own { k:'finfx', id } events
 //   sound(m, e, t, X)              their sounds, with the tools of music.js
-import { SHOWS_A } from './finale-a.js'; import { SHOWS_B } from './finale-b.js';
-export const SHOWS = { ...SHOWS_A, ...SHOWS_B };
+import { SHOWS_A } from './finale-a.js'; import { SHOWS_B } from './finale-b.js'; import { SHOWS_C } from './finale-c.js';
+export const SHOWS = { ...SHOWS_A, ...SHOWS_B, ...SHOWS_C };
