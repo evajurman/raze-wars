@@ -4,11 +4,11 @@ import { WIELD, WEAPON } from './weapons.js'; import { FEEL } from './tune.js'; 
 const J = 1, K = 2, L = 4, S = 8;
 // guard: chance to block a punch it sees coming, plus wary for every time you opened it up the same way. counter: answers a blocked punch. react: frames before it does.
 // perfect: times a shield against a move that flashes. parry: dashes into a hit it sees coming.
-// cont: keeps a combo going. lift, kfin, chase: spends the fancy ingredients. crack: breaks a shield instead of punching it. busy: how often it starts something.
+// cont: keeps a combo going. lift, kfin, chase: spends the fancy ingredients. cancel: dashes out of the end of a string, or a special, to start again. crack: breaks a shield instead of punching it. busy: how often it starts something.
 export const LEVELS = [
-  { name:'EASY', guard:.0, wary:.012, counter:.2, react:20, cont:.4, lift:.2, kfin:.1, chase:.04, crack:.15, busy:.42, perfect:0, parry:.05, dodge:0 },
-  { name:'NORMAL', guard:.05, wary:.07, counter:.5, react:16, cont:.64, lift:.45, kfin:.3, chase:.3, crack:.5, busy:1, perfect:.2, parry:.26, dodge:.35 },
-  { name:'HARD', guard:.4, wary:.12, counter:.97, react:7, cont:.94, lift:.75, kfin:.5, chase:.85, crack:.9, busy:1.35, perfect:.45, parry:.6, dodge:.85 },
+  { name:'EASY', guard:.0, wary:.012, counter:.2, react:20, cont:.4, lift:.2, kfin:.1, chase:.04, cancel:.04, crack:.15, busy:.42, perfect:0, parry:.05, dodge:0 },
+  { name:'NORMAL', guard:.05, wary:.07, counter:.5, react:16, cont:.64, lift:.45, kfin:.3, chase:.3, cancel:.25, crack:.5, busy:1, perfect:.2, parry:.26, dodge:.35 },
+  { name:'HARD', guard:.4, wary:.12, counter:.97, react:7, cont:.94, lift:.75, kfin:.5, chase:.85, cancel:.6, crack:.9, busy:1.35, perfect:.45, parry:.6, dodge:.85 },
 ];
 const mixed = new Map(); // a level between two of the above: 1.5 is halfway from NORMAL to HARD. Arcade mode climbs in small steps
 const skill = l => { l = Math.max(0, Math.min(2, l)); if (LEVELS[l]) return LEVELS[l]; let q = mixed.get(l); if (!q) { const a = LEVELS[Math.floor(l)], b = LEVELS[Math.ceil(l)], u = l % 1; mixed.set(l, q = Object.fromEntries(Object.keys(a).map(k => [k, k === 'name' ? a[k] : a[k] + (b[k] - a[k]) * u]))); } return q; };
@@ -34,6 +34,11 @@ function decide(sim, me) {
   if (me.combo && !a.was) a.wary = Math.min(5, (a.wary ?? 0) + 1); a.was = me.combo; // the more often you open it up the same way, the more it guards
   if (me.state === 'hit' && ['shoot', 'rapid', 'fling', 'free'].includes(o.state) && me.combo < 5 && d > 5) { if (a.hurt !== me.t0) { a.hurt = me.t0; a.cover = r() < V.dodge; } if (a.cover) { a.guard = 16; return { b:L }; } }
   if (me.state === 'hit' || me.state === 'hurled') { if (me.en >= 60 && me.combo > 4 && r() < .025) b = K | L; else if (me.state === 'hurled' && me.f > 30 && r() < .08) b = S; return { b }; }
+  if (me.slip) { a.after = 12; return { b:me.f > 3 ? pulse(J, 6) : 0 }; } if (a.after > 0) { a.after--; if (me.state === 'free' && o.state === 'hit') return { b:pulse(J, 6) }; } // out of a cancel and straight back in
+  const special = me.state === 'airfin' || me.state === 'swing' && me.spun, late = me.state === 'recoil' && me.big && me.f < 10; if (!me.slips && o.combo > 1 && me.wolf !== 1 && (special || late || me.state === 'atk' && me.done && me.landed === 'hit' && o.state === 'hit' && (['l3', 'k2', 'b1'].includes(me.mid) || me.seq.length > 2))) { // worth a dash cancel? It makes up its mind once for each swing, and keeps something back to burst with
+    if (a.cutFor !== me.t0) { a.cutFor = me.t0; const go = r() < V.cancel * (special ? .8 : 1), q = r(); a.cutAt = go && me.en >= (late ? 35 : special ? 62 : 70) ? special ? 12 + Math.floor(r() * 24) : 0 : -1; a.cutTo = late && o.state === 'hurled' ? wallward(sim, o) ?? to : q < .4 ? to : q < .7 ? [-to[1], to[0]] : [to[1], -to[0]]; } // past them, or to one side
+    if (a.cutAt >= 0 && me.f >= a.cutAt && !me.q.length) return { b:pulse(L, 6), world:a.cutTo };
+  }
   if (me.c > 3 && WIELD.includes(me.state)) return wield(sim, me, o, d, to);
   if (me.state === 'atk') { if (me.done && me.landed === 'hit') { if (a.seen !== o.combo) { a.seen = o.combo; a.cont = r() < V.cont; a.kfin = r() < V.kfin; a.up = r() < V.lift; } if (!a.cont) return { b:0 }; a.fin ??= [cos(r() * 6.28), sin(r() * 6.28)]; if (me.wolf || me.c === 5 && me.mid !== 'launch' && me.mid !== 'ku') return { b:!me.launched && a.up && me.mid === 'l2' ? pulse(S, 6) : pulse(a.kfin ? K : J, 6), world:wallward(sim, o) }; if (me.c > 3 && (me.mid === 'k1' || me.mid === 'k2' || me.mid === 'b1' || me.mid === 'kh')) return { b:pulse(a.kfin || me.mid === 'k1' ? K : a.up ? S : J, 6), world:wallward(sim, o) }; if (a.kfin && (me.mid === 'l3' || me.mid === 'launch' || me.mid === 'ku' || me.mid === 'counter')) return { b:pulse(K, 6), world:a.t % 2 ? wallward(sim, o) : null }; b = me.mid === 'l2' && !me.launched && a.up ? pulse(S) : pulse(J); dir = me.mid === 'l3' || me.mid === 'heavy' ? (a.t % 3 ? wallward(sim, o) ?? a.fin : null) : null; } else a.fin = null; return { b, world:dir }; }
   if (me.state === 'aimshot') return { b:me.charge < (a.hold ?? 30) + 6 && d > 9 ? K : 0, world:[-to[1] * (a.turn ?? 1), to[0] * (a.turn ?? 1)] };

@@ -50,7 +50,8 @@ class Game {
   }
   buttons() { // controllers in menus and screens. During a fight only pause and the practice partner live here; the rest goes to the fighter
     for (const [k, n, i] of menuPresses()) { this.music.unlock(); if (this.seats.open) this.seats.act(k, i); else if (this.panel.open) this.panel.act(k); else if (this.screen) this.screen.pad(k, n); else if (k === 'start') this.menu(); else if (this.rig.on) this.rig.pad(k); else if (k === 'view') this.partnerNext(); } }
-  partnerNext() { if (this.p2 !== 'dummy' || this.script) return; this.partner = { stand:'guard', guard:'punch', punch:'stand' }[this.partner]; this.fresh(); }
+  rerun() { const w = this.sim.train && this.sim.well; this.fresh(); if (w && w.some(v => v < 1000)) { this.tape = null; this.sim.well = w; for (const f of this.sim.f) f.hp = w[f.i]; } } // practice from the top, with the health you picked in the debugger
+  partnerNext() { if (this.p2 !== 'dummy' || this.script) return; this.partner = { stand:'guard', guard:'punch', punch:'stand' }[this.partner]; this.rerun(); }
   stepScreen() { const s = this.screen; s.tick(); if (this.screen !== s) return; this.view.tick(s.sim); if (s.name !== 'select' && s.sim.ev.some(e => e.k === 'crash')) this.view.shake = 9; for (const e of s.sim.ev) this.music.event(e, s.sim, this.view); }
   render(ph = 0) { if (this.screen) return this.view.draw(this.screen.sim, ph); this.view.draw(this.sim, ph); this.hud.draw(this.sim, this.view); }
   pump() { const now = performance.now(); this.acc = Math.min(this.acc + now - this.last, 100); this.last = now; while (this.acc >= DT - .5 && !this.paused) { this.acc -= DT; this.screen ? this.stepScreen() : this.advance(); } } // the same clock without the drawing, for a match in a hidden tab
@@ -66,7 +67,7 @@ addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || e.t
   if (g.screen && !(['KeyM', 'KeyY', 'KeyF'].includes(c) && g.screen.name !== 'opening' && (g.screen.name !== 'title' || g.screen.open))) { if (/^(Shift|Control|Alt|Meta|Caps|F\d)/.test(c) || (c === 'Enter' || c === 'Space') && e.target.matches?.('#scr button:focus-visible')) return; e.preventDefault(); g.music.unlock(); g.screen.key(c); return; }
   c = raw; if (g.rig.on) { if (g.rig.key(c)) { e.preventDefault(); return; } } else if (bound(c, g.p2 === 'human')) return; // a key you fight with is not a shortcut as well
   if (g.live && ['KeyH', 'KeyP', 'KeyN', 'KeyG', 'KeyB', 'KeyU'].includes(c)) return;
-  switch (c) { case 'Escape': if (!g.mixer.el.hidden) g.mixer.toggle(false); else g.menu(); break; case 'KeyC': if (g.warm) g.room.copy(); break; case 'KeyR': if (g.run || g.live) break; if (g.warm) { g.warmUp(); break; } g.watching = false; g.fresh(); break; case 'KeyM': g.music.on = !g.music.on; break; case 'KeyF': SET.flash ^= 1; store(); apply(g); g.hud.text(SET.flash ? 'SOFT' : 'FLASH', 40); break;
+  switch (c) { case 'Escape': if (!g.mixer.el.hidden) g.mixer.toggle(false); else g.menu(); break; case 'KeyC': if (g.warm) g.room.copy(); break; case 'KeyR': if (g.run || g.live) break; if (g.warm) { g.warmUp(); break; } g.watching = false; g.rerun(); break; case 'KeyM': g.music.on = !g.music.on; break; case 'KeyF': SET.flash ^= 1; store(); apply(g); g.hud.text(SET.flash ? 'SOFT' : 'FLASH', 40); break;
     case 'KeyY': g.mixer.toggle(); break; case 'KeyH': g.partnerNext(); break;
     case 'KeyP': g.pause(!g.paused); break; case 'KeyN': g.dbg.step(1); break; case 'KeyG': g.slow = !g.slow; break; case 'KeyB': g.dbg.boxes = !g.dbg.boxes; break; case 'KeyU': g.dbg.auto = !g.dbg.auto; break; } });
 document.addEventListener('visibilitychange', () => { if (document.hidden && !g.live && !g.screen && !g.panel.open && !g.script) g.menu(); });

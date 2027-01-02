@@ -36,6 +36,8 @@ Controls has a Remap button for the keyboard and one for controllers, each with 
 
 **A first combo:** J, Space, K. It launches them, then fires your special at full power wherever you point. The full list for your fighter is in the pause menu.
 
+**Dash cancel:** after a punch or a weapon swing lands, L + direction dashes out of the rest of it while they are still reeling. Go past them, change sides, launch them again. Once a combo, for 12 energy plus one for every frame of the swing it skips, so slow weapons pay more. It also gets the melee fighters out of an air special before its last blow, and SNARE out of the swing before the throw, at the same price. After the last blow it skips the recovery: straight into a chase if they are flying, or a dash if shots are still hitting them. Finishers that send them flying cannot be cancelled: chase those.
+
 ### Defending
 
 Attacks come in two kinds. Most can be blocked or parried. A few flash red first, and those go through a held shield.
