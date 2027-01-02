@@ -69,6 +69,14 @@ On Normal and Hard the last match is against a dark version of yourself, a littl
 
 To jump straight to one, use the debugger (below).
 
+### Exhibition
+
+Two computer fighters against each other. Pick both, and set each one's level with Q and E (or click it). The health bars are hidden; H shows them.
+
+- **1 Director** picks its own shots and cuts on the beat. **2 Fight** is what a player sees.
+- **3 Orbit** turns around the two of them: drag, and zoom with the wheel. **4 Free** flies anywhere: W A S D, Q and E for down and up, drag to look, Shift for faster.
+- C goes to the next camera. P pauses the fight, and the camera still moves, for pictures. On a controller the top button changes camera and the right stick turns it.
+
 ## Online play
 
 Pick ONLINE on the title screen. One player makes a room and sends the code or the invite link, the other joins. While you wait you can break targets, with the code on screen; C copies the invite link. The two browsers then talk directly to each other, so each can see the other's internet address. Debug tools, pausing and changed feel numbers are off in an online match. If the two games ever stop matching, the match ends without a winner.
@@ -114,6 +122,8 @@ Some networks refuse direct connections. A relay fixes that: make a TURN key und
 | `src/figure.js`, `src/cast-a.js`, `src/cast-b.js`, `src/cast-c.js`, `src/looks.js` | Bodies, poses and colours |
 | `src/stages.js`, `src/stage-view.js` | The bonus stages: rules, then how they look |
 | `src/cracks.js` | Cracks in the dome and the floor |
+| `src/rig.js` | The cameras of exhibition mode |
+| `src/opening.js`, `src/reel.js` | The opening before the title, and the list of moves it shows |
 | `src/run.js`, `src/arcade.js`, `src/aura.js` | Arcade mode: who you meet and how hard they fight, its screens, and the dark aura |
 | `src/shows.js`, `src/finale-a.js`, `src/finale-b.js`, `src/finale-c.js` | Finishing supers. The first four fighters' are in `sim.js` and `view.js` |
 | `src/music.js`, `src/bands.js` | The track and sound effects. Each fighter has a band, and the track leans toward whoever is winning |
@@ -147,7 +157,7 @@ Press the backtick key at any time, even on a menu.
 
 Keys: P pause, N one frame, G slow, B hit boxes, U autoplay (the computer plays for you, in the bonus stages too).
 
-A link can open straight into something: `http://localhost:5190/?go=race&c=strobe&tier=hard`. `go` is one of fight, dark, practice, versus, online, race, targets, boss, title, select, arcade, won, over, victory. `vs` picks the opponent, and `&debug` opens the panel. `?scene=finaleFang` opens a scene.
+A link can open straight into something: `http://localhost:5190/?go=race&c=strobe&tier=hard`. `go` is one of fight, dark, practice, versus, exhibition, online, race, targets, boss, opening, title, select, arcade, won, over, victory. `vs` picks the opponent, and `&debug` opens the panel. `?scene=finaleFang` opens a scene.
 
 From the browser console: `dbg.go('boss', { c:'rail', tier:'easy' })`, `dbg.step(20)`, `dbg.skip(300)`, `dbg.auto = true`, `dbg.state()`, `dbg.log`, `await dbg.sheet()`, `dbg.verify()`.
 
